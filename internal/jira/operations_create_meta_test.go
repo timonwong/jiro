@@ -124,3 +124,50 @@ func TestListCreateFieldsRejectsMalformedPages(t *testing.T) {
 		})
 	}
 }
+
+func TestListCreateFieldsEndsOnLegitimateFinalPages(t *testing.T) {
+	tests := []struct {
+		name  string
+		pages map[string]string
+		want  []string
+	}{
+		{
+			name: "empty page without markers",
+			pages: map[string]string{
+				"":  `{"startAt":0,"values":[{"fieldId":"summary","name":"Summary"}]}`,
+				"1": `{"startAt":1,"values":[]}`,
+			},
+			want: []string{"summary"},
+		},
+		{
+			name: "final page repeats an earlier field",
+			pages: map[string]string{
+				"":  `{"startAt":0,"total":2,"isLast":false,"values":[{"fieldId":"summary","name":"Summary"}]}`,
+				"1": `{"startAt":1,"total":2,"isLast":true,"values":[{"fieldId":"summary","name":"Summary"}]}`,
+			},
+			want: []string{"summary"},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client := newCreateMetaClient(t, func(writer http.ResponseWriter, request *http.Request) {
+				body, found := test.pages[request.URL.Query().Get("startAt")]
+				if !found {
+					t.Fatalf("unexpected startAt %q", request.URL.Query().Get("startAt"))
+				}
+				_, _ = io.WriteString(writer, body)
+			})
+			fields, err := client.ListCreateFields(context.Background(), "OPS", "10001")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var ids []string
+			for _, field := range fields {
+				ids = append(ids, field.ID)
+			}
+			if !reflect.DeepEqual(ids, test.want) {
+				t.Fatalf("ids = %v, want %v", ids, test.want)
+			}
+		})
+	}
+}

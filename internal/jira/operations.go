@@ -152,6 +152,11 @@ func (c *Client) ListCreateFields(ctx context.Context, projectKey, issueTypeID s
 		if wire.Values == nil {
 			return nil, apperr.New(apperr.KindAPI, "Jira Create metadata response is missing values")
 		}
+		// Unlike the Agile endpoints, an empty page that carries no pagination
+		// markers is a normal end of this screen rather than a truncated listing.
+		if len(wire.Values) == 0 && wire.Total == nil && wire.IsLast == nil {
+			return normalizeCreateFields(fields), nil
+		}
 		if err := validateAgilePage("Create metadata", page.StartAt, wire.StartAt, len(wire.Values), wire.Total, wire.IsLast, nil); err != nil {
 			return nil, err
 		}
@@ -166,11 +171,11 @@ func (c *Client) ListCreateFields(ctx context.Context, projectKey, issueTypeID s
 			fields[field.FieldID] = field.wireScreenField
 			added++
 		}
-		if len(wire.Values) > 0 && added == 0 {
-			return nil, apperr.New(apperr.KindAPI, fmt.Sprintf("Jira Create metadata pagination returned no new fields at startAt %d", wire.StartAt))
-		}
 		if !hasNextPage(wire.StartAt, len(wire.Values), intValue(wire.Total), boolPointerValue(wire.IsLast)) {
 			return normalizeCreateFields(fields), nil
+		}
+		if added == 0 {
+			return nil, apperr.New(apperr.KindAPI, fmt.Sprintf("Jira Create metadata pagination returned no new fields at startAt %d", wire.StartAt))
 		}
 		page.StartAt = wire.StartAt + len(wire.Values)
 	}
