@@ -1,0 +1,23 @@
+A single-option field known locally may not be set twice, even with JSON objects that need no coercion.
+-- args --
+-ojson
+issue
+move
+OPS-1
+--to
+41
+--field
+customfield_11610={"id":"1"}
+--field
+customfield_11610={"id":"2"}
+-- cache.json --
+[{"id": "customfield_11610", "name": "DevBugRootCause", "custom": true, "type": "option", "schemaCustom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}]
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- want/exit --
+2
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+-- want/stdout --
+-- want/stderr --
+{"schemaVersion":"1","error":{"kind":"invalid_input","message":"customfield_11610 (DevBugRootCause) accepts one option but --field set it 2 times"}}

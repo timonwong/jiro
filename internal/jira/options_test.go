@@ -127,6 +127,17 @@ func TestMatchFieldOption(t *testing.T) {
 	}
 }
 
+func TestMatchFieldOptionComparesValuesExactlyAndIDsTrimmed(t *testing.T) {
+	t.Parallel()
+	options := []FieldOption{{ID: "1", Value: " 42 "}, {ID: "2", Value: "42"}, {ID: "13205", Value: "Regression"}}
+	if match, err := MatchFieldOption(" 42 ", options); err != nil || match.Option.ID != "1" || match.Loose {
+		t.Fatalf("exact value with whitespace = %#v, %v", match, err)
+	}
+	if match, err := MatchFieldOption(" 13205 ", options); err != nil || match.Option.ID != "13205" || match.Loose {
+		t.Fatalf("option ID with surrounding whitespace = %#v, %v", match, err)
+	}
+}
+
 func TestMatchFieldOptionErrorListsAllowedValues(t *testing.T) {
 	t.Parallel()
 	_, err := MatchFieldOption("x", []FieldOption{{ID: "1", Value: "A"}, {ID: "2", Value: "B"}})

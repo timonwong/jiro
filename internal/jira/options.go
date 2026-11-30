@@ -196,15 +196,17 @@ type OptionMatch struct {
 
 // MatchFieldOption resolves caller input to exactly one allowed option. An
 // exact value match is preferred over an ID match, so an option whose value
-// happens to be numeric is never mistaken for another option's ID.
+// happens to be numeric is never mistaken for another option's ID. Values are
+// compared as typed because they may carry whitespace; IDs never do.
 func MatchFieldOption(input string, options []FieldOption) (OptionMatch, error) {
 	for _, option := range options {
 		if option.Value == input {
 			return OptionMatch{Option: option}, nil
 		}
 	}
+	trimmed := strings.TrimSpace(input)
 	for _, option := range options {
-		if option.ID != "" && option.ID == input {
+		if option.ID != "" && option.ID == trimmed {
 			return OptionMatch{Option: option}, nil
 		}
 	}

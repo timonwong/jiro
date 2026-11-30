@@ -2,8 +2,10 @@ package cmd
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/timonwong/jiro/internal/apperr"
 	"github.com/timonwong/jiro/internal/config"
@@ -63,7 +65,9 @@ func (a *app) planFields(ctx context.Context, client *jira.Client, settings conf
 			plan.groups = append(plan.groups, fieldGroup{id: id})
 		}
 		plan.groups[position].entries = append(plan.groups[position].entries, entry)
-		needsTypes = needsTypes || !entry.Structured()
+		// A repeated key needs its type too: a single-option field may be set
+		// only once even when every value is already structured.
+		needsTypes = needsTypes || !entry.Structured() || found
 	}
 	if fields == nil && needsTypes {
 		// Field types are instance-wide, so any local snapshot answers them
@@ -135,7 +139,10 @@ func (p *fieldPlan) needsScreen() bool {
 			continue
 		}
 		field, known := p.known[group.id]
-		if !known || jira.OptionKindOf(field.Type, "", field.SchemaCustom) != jira.OptionNone {
+		if !known {
+			return true
+		}
+		if kind, certain := localOptionKind(field); !certain || kind != jira.OptionNone {
 			return true
 		}
 	}
@@ -186,7 +193,7 @@ func (p *fieldPlan) applyGroup(group fieldGroup, screen fieldScreen) (any, []out
 	if onScreen {
 		kind = screenField.Kind()
 	} else if field, known := p.known[group.id]; known {
-		kind = jira.OptionKindOf(field.Type, "", field.SchemaCustom)
+		kind, _ = localOptionKind(field)
 	}
 	coercer := optionCoercer{label: p.label(group.id, screen), field: screenField, onScreen: onScreen}
 	switch kind {
@@ -195,7 +202,7 @@ func (p *fieldPlan) applyGroup(group fieldGroup, screen fieldScreen) (any, []out
 			return nil, nil, apperr.New(apperr.KindInvalidInput,
 				fmt.Sprintf("%s accepts one option but --field set it %d times", coercer.label, len(group.entries)))
 		}
-		text, scalar := scalarText(group.entries[0].Value)
+		text, scalar := entryText(group.entries[0])
 		if !scalar {
 			return last, nil, nil
 		}
@@ -207,11 +214,24 @@ func (p *fieldPlan) applyGroup(group fieldGroup, screen fieldScreen) (any, []out
 		}
 		values := make([]any, 0, len(group.entries))
 		for _, entry := range group.entries {
-			items := []any{entry.Value}
-			if array, ok := entry.Value.([]any); ok {
-				items = array
+			array, isArray := entry.Value.([]any)
+			if !isArray {
+				if entry.Value == nil {
+					continue
+				}
+				if _, object := entry.Value.(map[string]any); object {
+					values = append(values, entry.Value)
+					continue
+				}
+				text, _ := entryText(entry)
+				value, err := coercer.coerce(text)
+				if err != nil {
+					return nil, nil, err
+				}
+				values = append(values, value)
+				continue
 			}
-			for _, item := range items {
+			for _, item := range array {
 				if item == nil {
 					continue
 				}
@@ -273,8 +293,8 @@ type optionCoercer struct {
 // values it guesses the shape: digits are an option ID, anything else a value.
 func (c *optionCoercer) coerce(text string) (any, error) {
 	if !c.onScreen || !c.field.HasAllowedValues {
-		if numericJiraID.MatchString(text) {
-			return map[string]string{"id": text}, nil
+		if id := strings.TrimSpace(text); numericJiraID.MatchString(id) {
+			return map[string]string{"id": id}, nil
 		}
 		return map[string]string{"value": text}, nil
 	}
@@ -290,6 +310,28 @@ func (c *optionCoercer) coerce(text string) (any, error) {
 		})
 	}
 	return map[string]string{"id": match.Option.ID}, nil
+}
+
+// localOptionKind classifies a field from a Field Metadata Snapshot. The
+// snapshot does not record an array's item type, so an array of an
+// unrecognized custom type is uncertain: it may hold options.
+func localOptionKind(field jira.Field) (jira.OptionKind, bool) {
+	kind := jira.OptionKindOf(field.Type, "", field.SchemaCustom)
+	return kind, kind != jira.OptionNone || field.Type != "array"
+}
+
+// entryText is the option input for a top-level --field value. Numbers and
+// booleans use the text as typed, because JSON decoding drops whitespace that
+// an option value may contain; a JSON string uses its decoded content.
+func entryText(entry jira.FieldEntry) (string, bool) {
+	switch value := entry.Value.(type) {
+	case string:
+		return value, true
+	case json.Number, bool:
+		return entry.Raw, true
+	default:
+		return "", false
+	}
 }
 
 func scalarText(value any) (string, bool) {

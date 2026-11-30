@@ -1,0 +1,36 @@
+Matching uses the text as typed, before JSON decoding drops whitespace around a number.
+-- args --
+-ojson
+issue
+move
+OPS-1
+--to
+41
+--field
+customfield_11610= 42 
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41 --
+{"transitions": [{"id": "41", "name": "Ready for QA", "fields": {"customfield_11610": {"name": "DevBugRootCause", "schema": {"type": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, "allowedValues": [{"id": "1", "value": " 42 "}, {"id": "2", "value": "42"}]}}}]}
+-- POST /rest/api/2/issue/OPS-1/transitions --
+status: 204
+-- want/exit --
+0
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41
+POST /rest/api/2/issue/OPS-1/transitions
+-- want/body POST /rest/api/2/issue/OPS-1/transitions --
+{
+  "fields": {
+    "customfield_11610": {
+      "id": "1"
+    }
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/stdout --
+{"schemaVersion":"1","data":{"commented":false,"key":"OPS-1","transition":{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}},"transitioned":true}}
+-- want/stderr --
