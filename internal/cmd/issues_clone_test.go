@@ -393,11 +393,12 @@ func TestIssueCloneWarnsForNonCreatableCustomField(t *testing.T) {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 				return
 			}
-			wantFields := "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent,customfield_12345"
-			if fields != wantFields {
-				t.Fatalf("second source GET fields = %q, want %q", fields, wantFields)
+			// Listing every Custom Field ID can exceed Jira's request header limit.
+			if fields != "*all" {
+				t.Fatalf("second source GET fields = %q, want *all", fields)
 			}
-			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy"}}`)
+			// customfield_99999 is outside the Field Metadata Snapshot and the Create screen.
+			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy","customfield_99999":"unobserved"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
 			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":1,"isLast":true,"values":[{"fieldId":"customfield_12345","name":"Legacy Flag","schema":{"type":"string"},"operations":[]}]}`)
 		case "/rest/api/2/myself":
@@ -451,11 +452,12 @@ func TestIssueCloneWarnsForCustomFieldAbsentFromCreateScreen(t *testing.T) {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 				return
 			}
-			wantFields := "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent,customfield_12345"
-			if fields != wantFields {
-				t.Fatalf("second source GET fields = %q, want %q", fields, wantFields)
+			// Listing every Custom Field ID can exceed Jira's request header limit.
+			if fields != "*all" {
+				t.Fatalf("second source GET fields = %q, want *all", fields)
 			}
-			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy"}}`)
+			// customfield_99999 is outside the Field Metadata Snapshot and the Create screen.
+			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy","customfield_99999":"unobserved"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
 			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":0,"isLast":true,"values":[]}`)
 		case "/rest/api/2/myself":
