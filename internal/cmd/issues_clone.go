@@ -172,10 +172,16 @@ func (a *app) runIssueClone(command *cobra.Command, client *jira.Client, setting
 	}
 
 	resolvedFields := cloneCopiedFields(source, createFields, sprintFieldIDs, a)
-	resolvedExplicit, err := a.resolveFields(ctx, client, settings, options.Fields)
+	plan, err := a.planFields(ctx, client, settings, options.Fields)
 	if err != nil {
 		return err
 	}
+	screen := screenFromCreateFields(createFields)
+	resolvedExplicit, warnings, err := plan.apply(screen)
+	if err != nil {
+		return err
+	}
+	a.addWarnings(warnings)
 	for sprintFieldID := range sprintFieldIDs {
 		if _, found := resolvedExplicit[sprintFieldID]; found {
 			return apperr.New(apperr.KindInvalidInput, "Sprint Custom Fields cannot be set with --field during issue clone")
@@ -196,7 +202,7 @@ func (a *app) runIssueClone(command *cobra.Command, client *jira.Client, setting
 	}
 	clone, err := client.CreateIssue(ctx, input)
 	if err != nil {
-		return err
+		return plan.nameErrors(err, screen)
 	}
 	result := map[string]any{
 		"sourceIssueKey": sourceKey,

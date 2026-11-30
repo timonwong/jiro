@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"sort"
 	"strings"
 	"time"
 
@@ -139,9 +138,10 @@ func (c *Client) RawRequest(ctx context.Context, method, path string, query url.
 		return nil, apperr.Wrap(apperr.KindAPI, readErr, "read Jira API response")
 	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		httpErr := &HTTPError{StatusCode: resp.StatusCode, Body: raw, Message: jiraErrorMessage(raw)}
+		fieldErrors := fieldErrorsFromBody(raw)
+		httpErr := &HTTPError{StatusCode: resp.StatusCode, Body: raw, Message: jiraErrorText(raw, fieldErrors)}
 		kind := ClassifyStatus(resp.StatusCode)
-		return nil, &apperr.Error{Kind: kind, Message: httpErr.Error(), StatusCode: resp.StatusCode, Cause: httpErr}
+		return nil, &apperr.Error{Kind: kind, Message: httpErr.Error(), StatusCode: resp.StatusCode, Cause: httpErr, FieldErrors: fieldErrors}
 	}
 	return raw, nil
 }
@@ -162,12 +162,13 @@ func ClassifyStatus(statusCode int) apperr.Kind {
 	}
 }
 
-func jiraErrorMessage(raw []byte) string {
+// jiraErrorText joins Jira's error messages with its per-field errors, which
+// are rendered as "id: message" or, once named, "id (name): message".
+func jiraErrorText(raw []byte, fieldErrors []apperr.FieldError) string {
 	var payload struct {
-		ErrorMessages []string       `json:"errorMessages"`
-		Errors        map[string]any `json:"errors"`
-		Message       string         `json:"message"`
-		Error         string         `json:"error"`
+		ErrorMessages []string `json:"errorMessages"`
+		Message       string   `json:"message"`
+		Error         string   `json:"error"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
 		return ""
@@ -179,13 +180,12 @@ func jiraErrorMessage(raw []byte) string {
 	if payload.Error != "" {
 		parts = append(parts, payload.Error)
 	}
-	keys := make([]string, 0, len(payload.Errors))
-	for key := range payload.Errors {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		parts = append(parts, fmt.Sprintf("%s: %v", key, payload.Errors[key]))
+	for _, fieldError := range fieldErrors {
+		label := fieldError.ID
+		if fieldError.Name != "" {
+			label += " (" + fieldError.Name + ")"
+		}
+		parts = append(parts, label+": "+fieldError.Message)
 	}
 	return strings.Join(parts, "; ")
 }

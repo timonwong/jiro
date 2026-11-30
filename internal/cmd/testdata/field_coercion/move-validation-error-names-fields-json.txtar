@@ -1,0 +1,37 @@
+Workflow validator errors carry field names known from the screen, in text and in fieldErrors.
+-- args --
+-ojson
+issue
+move
+OPS-1
+--to
+41
+--field
+customfield_11610=Config
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41 --
+{"transitions": [{"id": "41", "name": "Ready for QA", "fields": {"customfield_11610": {"name": "DevBugRootCause", "schema": {"type": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, "allowedValues": [{"id": "13205", "value": "回归问题未自测出"}, {"id": "13206", "value": "Design Gap"}, {"id": "13207", "value": "design gap "}, {"id": "13208", "value": "Config"}]}, "customfield_12406": {"name": "Output URL", "schema": {"type": "string"}}, "customfield_10006": {"name": "Story Points", "schema": {"type": "number"}}, "customfield_12500": {"name": "Affected Areas", "schema": {"type": "array", "items": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:multicheckboxes"}, "allowedValues": [{"id": "1", "value": "API"}, {"id": "2", "value": "UI"}, {"id": "3", "value": "CLI"}]}}}]}
+-- POST /rest/api/2/issue/OPS-1/transitions --
+status: 400
+{"errorMessages": [], "errors": {"customfield_12406": "PR 地址必填", "customfield_12147": "根因描述为空"}}
+-- want/exit --
+5
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41
+POST /rest/api/2/issue/OPS-1/transitions
+-- want/body POST /rest/api/2/issue/OPS-1/transitions --
+{
+  "fields": {
+    "customfield_11610": {
+      "id": "13208"
+    }
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/stdout --
+-- want/stderr --
+{"schemaVersion":"1","error":{"kind":"api_error","message":"jira API returned HTTP 400: customfield_12147: 根因描述为空; customfield_12406 (Output URL): PR 地址必填","statusCode":400,"fieldErrors":[{"id":"customfield_12147","message":"根因描述为空"},{"id":"customfield_12406","name":"Output URL","message":"PR 地址必填"}]}}

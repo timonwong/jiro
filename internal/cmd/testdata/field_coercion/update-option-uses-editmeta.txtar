@@ -1,0 +1,28 @@
+issue update coerces against the Edit screen.
+-- args --
+-ojson
+issue
+update
+OPS-1
+--field
+customfield_11610=Design Gap
+-- GET /rest/api/2/issue/OPS-1/editmeta --
+{"fields": {"customfield_11610": {"name": "DevBugRootCause", "schema": {"type": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, "allowedValues": [{"id": "13205", "value": "回归问题未自测出"}, {"id": "13206", "value": "Design Gap"}, {"id": "13207", "value": "design gap "}, {"id": "13208", "value": "Config"}]}}}
+-- PUT /rest/api/2/issue/OPS-1 --
+status: 204
+-- want/exit --
+0
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/editmeta
+PUT /rest/api/2/issue/OPS-1
+-- want/body PUT /rest/api/2/issue/OPS-1 --
+{
+  "fields": {
+    "customfield_11610": {
+      "id": "13206"
+    }
+  }
+}
+-- want/stdout --
+{"schemaVersion":"1","data":{"key":"OPS-1","updated":true}}
+-- want/stderr --

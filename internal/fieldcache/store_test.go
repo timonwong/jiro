@@ -233,3 +233,45 @@ func TestPermissionsAndAtomicReplacement(t *testing.T) {
 		}
 	}
 }
+
+func TestReadInstanceUsesNewestSnapshotOfAnyPrincipalIncludingStale(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	instance := "https://jira.example.test/jira"
+	clock := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	store := New(root, func() time.Time { return clock })
+	if _, _, err := store.ReadInstance(instance); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("empty cache error = %v", err)
+	}
+	older, err := store.NewSnapshot(instance, Principal{Username: "alice"}, []Field{{ID: "customfield_1", Name: "Old"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Write(older); err != nil {
+		t.Fatal(err)
+	}
+	clock = clock.Add(time.Hour)
+	newer, err := store.NewSnapshot(instance, Principal{Username: "bob"}, []Field{{ID: "customfield_1", Name: "New"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	newerPath, err := store.Write(newer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := store.NewSnapshot("https://jira.example.test/other", Principal{Username: "carol"}, []Field{{ID: "customfield_1", Name: "Other"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Write(other); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(filepath.Dir(newerPath), filepath.Base(newerPath)[:strings.Index(filepath.Base(newerPath), "--")]+"--corrupt-0000000000000000.json"), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	clock = clock.Add(48 * time.Hour)
+	snapshot, path, err := store.ReadInstance(instance)
+	if err != nil || path != newerPath || snapshot.Fields[0].Name != "New" || store.Fresh(snapshot) {
+		t.Fatalf("ReadInstance = %#v, %q, %v", snapshot, path, err)
+	}
+}

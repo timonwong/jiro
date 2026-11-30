@@ -46,15 +46,7 @@ type wireCreateMeta struct {
 	Fields map[string]wireCreateMetaField `json:"fields"`
 }
 
-type wireCreateMetaField struct {
-	Name     string `json:"name"`
-	Required bool   `json:"required"`
-	Schema   struct {
-		Type   string `json:"type"`
-		Custom string `json:"custom"`
-	} `json:"schema"`
-	Operations []string `json:"operations"`
-}
+type wireCreateMetaField = wireScreenField
 
 type wireStatus struct {
 	ID             string `json:"id"`
@@ -152,10 +144,9 @@ type wireField struct {
 }
 
 type wireTransition struct {
-	ID     string      `json:"id"`
-	Name   string      `json:"name"`
-	To     wireStatus  `json:"to"`
-	Fields []wireField `json:"fields"`
+	ID   string     `json:"id"`
+	Name string     `json:"name"`
+	To   wireStatus `json:"to"`
 }
 
 type rawJSON struct{ target *[]byte }
@@ -253,10 +244,12 @@ func normalizeCreateFields(w wireCreateMeta) []CreateField {
 		if field.Operations != nil {
 			operations = append([]string{}, field.Operations...)
 		}
+		screen := normalizeScreenFields(map[string]wireScreenField{id: field})[id]
 		fields = append(fields, CreateField{
 			ID: id, Name: field.Name, Custom: strings.HasPrefix(id, "customfield_"),
 			Required: field.Required, Type: field.Schema.Type, SchemaCustom: field.Schema.Custom,
-			Operations: operations,
+			Operations: operations, Items: screen.Items,
+			AllowedValues: screen.AllowedValues, HasAllowedValues: screen.HasAllowedValues,
 		})
 	}
 	sort.Slice(fields, func(i, j int) bool { return fields[i].ID < fields[j].ID })
@@ -268,10 +261,6 @@ func normalizeTransition(w wireTransition) Transition {
 	if w.To.ID != "" || w.To.Name != "" {
 		to := Status{ID: w.To.ID, Name: w.To.Name, Category: w.To.StatusCategory.Name}
 		transition.To = &to
-	}
-	transition.Fields = make([]Field, len(w.Fields))
-	for i, field := range w.Fields {
-		transition.Fields[i] = normalizeField(field)
 	}
 	return transition
 }

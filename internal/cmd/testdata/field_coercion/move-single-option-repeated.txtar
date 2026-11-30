@@ -1,0 +1,24 @@
+Setting a single-option field twice is an input error instead of a silent override.
+-- args --
+-ojson
+issue
+move
+OPS-1
+--to
+41
+--field
+customfield_11610=Config
+--field
+customfield_11610=Design Gap
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41 --
+{"transitions": [{"id": "41", "name": "Ready for QA", "fields": {"customfield_11610": {"name": "DevBugRootCause", "schema": {"type": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, "allowedValues": [{"id": "13205", "value": "回归问题未自测出"}, {"id": "13206", "value": "Design Gap"}, {"id": "13207", "value": "design gap "}, {"id": "13208", "value": "Config"}]}, "customfield_12406": {"name": "Output URL", "schema": {"type": "string"}}, "customfield_10006": {"name": "Story Points", "schema": {"type": "number"}}, "customfield_12500": {"name": "Affected Areas", "schema": {"type": "array", "items": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:multicheckboxes"}, "allowedValues": [{"id": "1", "value": "API"}, {"id": "2", "value": "UI"}, {"id": "3", "value": "CLI"}]}}}]}
+-- want/exit --
+2
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41
+-- want/stdout --
+-- want/stderr --
+{"schemaVersion":"1","error":{"kind":"invalid_input","message":"customfield_11610 (DevBugRootCause) accepts one option but --field set it 2 times"}}

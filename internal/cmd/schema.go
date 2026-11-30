@@ -179,7 +179,7 @@ func schemaDocument() cliSchema {
 		Types: typeDefinitions(),
 		Output: outputSchema{
 			Default: "text", JSONEnvelope: `{"schemaVersion":"1","data":...,"warnings":[...]?}`,
-			ErrorEnvelope:  `{"schemaVersion":"1","error":{"kind":...,"message":...}}`,
+			ErrorEnvelope:  `{"schemaVersion":"1","error":{"kind":...,"message":...,"statusCode":...?,"fieldErrors":[{"id":...,"name":...?,"message":...}]?}}`,
 			SuccessStream:  "stdout",
 			ErrorStream:    "stderr",
 			PartialFailure: "on partial_failure, complete normalized result data is written to stdout before the structured error is written to stderr; exit code 7",

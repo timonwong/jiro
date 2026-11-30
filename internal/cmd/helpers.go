@@ -143,53 +143,6 @@ func (a *app) convertToJiraMarkup(ctx context.Context, input *string, format tex
 	return &converted.Markup, nil
 }
 
-func (a *app) resolveFields(ctx context.Context, client *jira.Client, settings config.Settings, values []string) (map[string]any, error) {
-	parsed, err := jira.ParseFieldValues(values)
-	if err != nil {
-		return nil, err
-	}
-	if len(parsed) == 0 {
-		return map[string]any{}, nil
-	}
-	needsMetadata := false
-	for key := range parsed {
-		if !directCustomFieldID.MatchString(key) {
-			needsMetadata = true
-			break
-		}
-	}
-	var metadata fieldMetadata
-	if needsMetadata {
-		metadata, err = a.loadFieldMetadata(ctx, client, settings)
-		if err != nil {
-			return nil, err
-		}
-	}
-	resolve := func(fields []jira.Field) (map[string]any, error) {
-		resolved := make(map[string]any, len(parsed))
-		for key, value := range parsed {
-			id, err := jira.ResolveCustomField(key, fields)
-			if err != nil {
-				return nil, err
-			}
-			resolved[id] = value
-		}
-		return resolved, nil
-	}
-	resolved, resolutionErr := resolve(metadata.fields)
-	if resolutionErr == nil || !needsMetadata || metadata.refreshAttempted {
-		return resolved, resolutionErr
-	}
-	refreshed, cacheErr, refreshErr := a.fetchFieldMetadata(ctx, client, settings, metadata.principal)
-	if refreshErr != nil {
-		return nil, apperr.New(apperr.KindInvalidInput, fmt.Sprintf("%v; live custom field refresh failed: %v", resolutionErr, refreshErr))
-	}
-	if cacheErr != nil {
-		a.addFieldCacheWriteWarning(refreshed.path, cacheErr)
-	}
-	return resolve(refreshed.fields)
-}
-
 func (a *app) resolveReadFieldSelectors(
 	ctx context.Context,
 	client *jira.Client,

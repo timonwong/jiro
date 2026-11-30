@@ -189,28 +189,8 @@ func (s Store) Read(instance string, principal Principal) (Snapshot, string, err
 	if err != nil {
 		return Snapshot{}, "", err
 	}
-	file, err := os.Open(path)
-	if errors.Is(err, os.ErrNotExist) {
-		return Snapshot{}, path, fmt.Errorf("%w: %s", ErrNotFound, path)
-	}
+	snapshot, err := readSnapshotFile(path)
 	if err != nil {
-		return Snapshot{}, path, fmt.Errorf("read field cache snapshot %q: %w", path, err)
-	}
-	defer file.Close()
-	decoder := json.NewDecoder(file)
-	decoder.DisallowUnknownFields()
-	var snapshot Snapshot
-	if err := decoder.Decode(&snapshot); err != nil {
-		return Snapshot{}, path, invalid(err)
-	}
-	var extra any
-	if err := decoder.Decode(&extra); err != io.EOF {
-		if err == nil {
-			return Snapshot{}, path, invalid(errors.New("multiple JSON values"))
-		}
-		return Snapshot{}, path, invalid(err)
-	}
-	if err := validateSnapshot(snapshot); err != nil {
 		return Snapshot{}, path, err
 	}
 	if snapshot.Instance != instance {
@@ -222,6 +202,69 @@ func (s Store) Read(instance string, principal Principal) (Snapshot, string, err
 		return Snapshot{}, path, invalid(errors.New("principal does not match requested cache key"))
 	}
 	return snapshot, path, nil
+}
+
+// ReadInstance returns the most recently fetched valid snapshot for instance
+// saved by any principal, fresh or stale, without needing the principal. It
+// only suits instance-wide facts such as a field's schema type: field
+// visibility still differs per principal. Unreadable files are skipped; no
+// usable snapshot wraps ErrNotFound.
+func (s Store) ReadInstance(instance string) (Snapshot, string, error) {
+	if err := validateInstance(instance); err != nil {
+		return Snapshot{}, "", err
+	}
+	root, err := s.root()
+	if err != nil {
+		return Snapshot{}, "", err
+	}
+	prefix := fmt.Sprintf("%s-%s--", slug(instance, "instance"), shortHash(instance))
+	paths, err := filepath.Glob(filepath.Join(root, "fields", "hosts", prefix+"*.json"))
+	if err != nil {
+		return Snapshot{}, "", err
+	}
+	var newest Snapshot
+	newestPath := ""
+	for _, path := range paths {
+		snapshot, err := readSnapshotFile(path)
+		if err != nil || snapshot.Instance != instance {
+			continue
+		}
+		if newestPath == "" || snapshot.FetchedAt.After(newest.FetchedAt) {
+			newest, newestPath = snapshot, path
+		}
+	}
+	if newestPath == "" {
+		return Snapshot{}, "", fmt.Errorf("%w: no snapshot for %s", ErrNotFound, instance)
+	}
+	return newest, newestPath, nil
+}
+
+func readSnapshotFile(path string) (Snapshot, error) {
+	file, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return Snapshot{}, fmt.Errorf("%w: %s", ErrNotFound, path)
+	}
+	if err != nil {
+		return Snapshot{}, fmt.Errorf("read field cache snapshot %q: %w", path, err)
+	}
+	defer file.Close()
+	decoder := json.NewDecoder(file)
+	decoder.DisallowUnknownFields()
+	var snapshot Snapshot
+	if err := decoder.Decode(&snapshot); err != nil {
+		return Snapshot{}, invalid(err)
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		if err == nil {
+			return Snapshot{}, invalid(errors.New("multiple JSON values"))
+		}
+		return Snapshot{}, invalid(err)
+	}
+	if err := validateSnapshot(snapshot); err != nil {
+		return Snapshot{}, err
+	}
+	return snapshot, nil
 }
 
 func (s Store) root() (string, error) {

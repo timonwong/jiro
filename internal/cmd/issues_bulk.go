@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -80,7 +81,13 @@ func (a *app) issueBulkTransitionCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			issues, err := searchAll(command.Context(), client, jql, 0, 50, []string{"status", "assignee"})
+			searchFields := []string{"status", "assignee"}
+			if !dryRun && fieldValuesMayNeedScreen(fields) {
+				// Screen metadata is shared per Project, Issue Type, and
+				// transition, so the search fetches the first two up front.
+				searchFields = append(searchFields, "project", "issuetype")
+			}
+			issues, err := searchAll(command.Context(), client, jql, 0, 50, searchFields)
 			if err != nil {
 				return err
 			}
@@ -91,13 +98,37 @@ func (a *app) issueBulkTransitionCommand() *cobra.Command {
 			if len(issues.Issues) == 0 {
 				return a.finishIssueBatch(result)
 			}
-			resolvedFields, err := a.resolveFields(command.Context(), client, settings, fields)
+			plan, err := a.planFields(command.Context(), client, settings, fields)
 			if err != nil {
 				return err
 			}
-			if resolutionValue != nil {
-				resolvedFields["resolution"] = resolutionValue.fieldValue
+			// Dry runs promise not to validate fields, so they never fetch
+			// screens; every other run coerces once per screen.
+			usesScreens := !dryRun && plan.needsScreen()
+			type screenResult struct {
+				screen fieldScreen
+				fields map[string]any
+				err    error
 			}
+			screens := map[string]screenResult{}
+			applyPlan := func(screen fieldScreen) screenResult {
+				resolved, warnings, applyErr := plan.apply(screen)
+				if applyErr != nil {
+					return screenResult{screen: screen, err: applyErr}
+				}
+				a.addWarnings(warnings)
+				if resolutionValue != nil {
+					resolved["resolution"] = resolutionValue.fieldValue
+				}
+				return screenResult{screen: screen, fields: resolved}
+			}
+			// Without a screen, apply can only fail on input errors such as a
+			// repeated single-option field, which no screen would fix.
+			shared := applyPlan(fieldScreen{})
+			if shared.err != nil {
+				return shared.err
+			}
+			resolvedFields := shared.fields
 			batchTarget := issueBatchTarget{TransitionSpec: target}
 			if resolutionValue != nil {
 				batchTarget.Resolution = resolutionValue.output
@@ -118,7 +149,27 @@ func (a *app) issueBulkTransitionCommand() *cobra.Command {
 						if dryRun {
 							item.Outcome = "ready"
 						} else {
-							transitionErr = client.Transition(command.Context(), issue.Key, jira.TransitionInput{ID: transition.ID, Fields: resolvedFields})
+							current := screenResult{fields: resolvedFields}
+							if usesScreens {
+								scope := screenScopeKey(issue, transition.ID)
+								cached, found := screens[scope]
+								if !found {
+									screen, screenErr := plan.loadScreen(command.Context(), func(ctx context.Context) (map[string]jira.ScreenField, error) {
+										return client.TransitionScreenFields(ctx, issue.Key, transition.ID)
+									})
+									if screenErr != nil {
+										return screenErr
+									}
+									cached = applyPlan(screen)
+									screens[scope] = cached
+								}
+								current = cached
+							}
+							transitionErr = current.err
+							if transitionErr == nil {
+								transitionErr = client.Transition(command.Context(), issue.Key, jira.TransitionInput{ID: transition.ID, Fields: current.fields})
+								transitionErr = plan.nameErrors(transitionErr, current.screen)
+							}
 							if transitionErr == nil {
 								item.Outcome = "succeeded"
 								result.Succeeded++
@@ -377,6 +428,30 @@ func issueBatchTable(result issueBatchResult) output.Table {
 		Columns: []output.Column{output.Fixed("ISSUE"), output.Flexible("OUTCOME"), output.Flexible("ERROR")},
 		Rows:    rows,
 	}
+}
+
+// screenScopeKey identifies issues that share one transition screen. An issue
+// whose Project or Issue Type is unknown gets a scope of its own.
+func screenScopeKey(issue jira.Issue, transitionID string) string {
+	if issue.Project == nil || issue.Project.Key == "" || issue.IssueType == nil || issue.IssueType.ID == "" {
+		return "issue\x00" + issue.Key + "\x00" + transitionID
+	}
+	return "scope\x00" + issue.Project.Key + "\x00" + issue.IssueType.ID + "\x00" + transitionID
+}
+
+// fieldValuesMayNeedScreen is a request-free check run before field keys are
+// resolved: only values not already in Jira's wire shape can need a screen.
+func fieldValuesMayNeedScreen(values []string) bool {
+	entries, err := jira.ParseFieldEntries(values)
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		if !entry.Structured() {
+			return true
+		}
+	}
+	return false
 }
 
 func isSystemicIssueError(err error) bool {

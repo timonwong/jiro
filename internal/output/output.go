@@ -106,9 +106,10 @@ type errorEnvelope struct {
 }
 
 type errorBody struct {
-	Kind       apperr.Kind `json:"kind"`
-	Message    string      `json:"message"`
-	StatusCode int         `json:"statusCode,omitempty"`
+	Kind        apperr.Kind         `json:"kind"`
+	Message     string              `json:"message"`
+	StatusCode  int                 `json:"statusCode,omitempty"`
+	FieldErrors []apperr.FieldError `json:"fieldErrors,omitempty"`
 }
 
 // Success renders a normalized response. Text callers should pass a string or
@@ -157,7 +158,7 @@ func (r Renderer) Error(err error) error {
 	}
 	app := apperr.As(err)
 	if r.Format == FormatJSON {
-		return writeJSON(r.Stderr, errorEnvelope{SchemaVersion: SchemaVersion, Error: errorBody{Kind: app.Kind, Message: app.Error(), StatusCode: app.StatusCode}})
+		return writeJSON(r.Stderr, errorEnvelope{SchemaVersion: SchemaVersion, Error: errorBody{Kind: app.Kind, Message: app.Error(), StatusCode: app.StatusCode, FieldErrors: app.FieldErrors}})
 	}
 	_, writeErr := fmt.Fprintln(r.Stderr, app.Error())
 	return writeErr
