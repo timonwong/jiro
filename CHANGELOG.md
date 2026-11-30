@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.14.0](https://github.com/timonwong/jiro/compare/v0.13.0...v0.14.0) (2026-11-30)
+
+
+### Features
+
+* **fields:** coerce option field values and name validation errors ([#156](https://github.com/timonwong/jiro/issues/156)) ([28a1f7c](https://github.com/timonwong/jiro/commit/28a1f7c15799f2777ac1fa8657f9e518d3f43e31))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump chainguard/wolfi-base from `05d2416` to `256c88b` ([#148](https://github.com/timonwong/jiro/issues/148)) ([6c535a7](https://github.com/timonwong/jiro/commit/6c535a710e67bc6865c5f4f62c1094c089e9a573))
+* **deps:** bump chainguard/wolfi-base from `256c88b` to `bc76fa3` ([#151](https://github.com/timonwong/jiro/issues/151)) ([6963c79](https://github.com/timonwong/jiro/commit/6963c791574a3f11e698f2254eb780ffc978fa6d))
+* **deps:** bump chainguard/wolfi-base from `771146c` to `94fa13e` ([#154](https://github.com/timonwong/jiro/issues/154)) ([19b5627](https://github.com/timonwong/jiro/commit/19b562707a920d757649f5d26ae529c25238502e))
+* **deps:** bump chainguard/wolfi-base from `88a20e2` to `771146c` ([#153](https://github.com/timonwong/jiro/issues/153)) ([66031d5](https://github.com/timonwong/jiro/commit/66031d5837cff18752a046bda34a0e7b90af6fde))
+* **deps:** bump chainguard/wolfi-base from `bc76fa3` to `88a20e2` ([#152](https://github.com/timonwong/jiro/issues/152)) ([bd543d0](https://github.com/timonwong/jiro/commit/bd543d0c39e9d02d0f5b41b0c44961d22a4aa1b2))
+
 ## [0.13.0](https://github.com/timonwong/jiro/compare/v0.12.0...v0.13.0) (2026-10-12)
 
 
