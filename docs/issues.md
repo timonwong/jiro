@@ -92,6 +92,12 @@ transition request. It accepts Jira Markup by default, or JFM through
 submitted atomically: Jira rejects the complete request when its workflow does
 not accept one of them. jiro does not fall back to a separate comment request.
 
+Option Custom Fields accept a display value or option ID, which jiro resolves
+against the transition screen before submitting; see
+[option fields](fields.md#option-fields). When a workflow validator rejects the
+transition, field errors name each field jiro already knows, for example
+`customfield_12406 (Output URL): ...`, and JSON errors carry `fieldErrors`.
+
 ## Boards and Sprints
 
 Boards and Sprints are read-only discovery resources.
@@ -133,7 +139,9 @@ all matches by default.
 forms as single-Issue move. A dry-run proves transition availability and shows
 the requested resolution, but Jira validates transition fields only during
 `--yes` execution. A per-Issue validation error fails that item and processing
-continues; systemic errors stop the remaining writes.
+continues; systemic errors stop the remaining writes. During `--yes`
+execution, option values are resolved once per Project, Issue Type, and
+transition, so Issues sharing them cost one screen request.
 
 `issue bulk update` currently supports only `--type/-t`. It resolves the target
 independently against each Issue's compatible values. Items already at the

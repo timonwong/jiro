@@ -15,7 +15,7 @@ jiro issue bulk update --jql 'project = OPS' --type Story --dry-run --output=jso
 
 Review every returned item. Proceed only when the selection, target values, `ready` count, `unchanged` items, and failures match the intended scope.
 
-Bulk move dry-run proves transition availability but does not ask Jira to validate Custom Fields or Resolution; Jira validates those fields during `--yes` execution. For bulk Issue Type changes, also follow [Issue Type changes](issue-types.md).
+Bulk move dry-run proves transition availability but does not ask Jira to validate Custom Fields or Resolution, and does not resolve option values; jiro resolves option values and Jira validates fields during `--yes` execution, where an unknown option fails that item. For bulk Issue Type changes, also follow [Issue Type changes](issue-types.md).
 
 ## Execute and verify
 

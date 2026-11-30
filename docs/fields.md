@@ -100,7 +100,8 @@ jiro issue add \
 ```
 
 A Custom Field ID such as `customfield_10006` is used as-is and has priority.
-It does not call `/myself`, read the cache, or query Jira field metadata.
+It never calls `/myself` or queries Jira field metadata; it only reads a local
+snapshot to learn whether the field takes options.
 
 A Custom Field Alias such as `story-points` is resolved through a 24-hour Field
 Metadata Snapshot. The snapshot contains every visible Issue field, including
@@ -108,6 +109,58 @@ its Jira schema custom identity, and is
 scoped to the normalized Jira base URL and the Principal returned by
 `/myself`. Missing or ambiguous aliases are errors. Values are decoded as JSON
 first and fall back to strings.
+
+### Option fields
+
+Single-option (select, radio) and multi-option (multi-select, checkboxes)
+Custom Fields accept an option's display value or option ID; jiro sends Jira
+the `{"id":"..."}` object it requires:
+
+```sh
+jiro issue move AIT-1 --to "Ready for QA" \
+  --field customfield_11610=回归问题未自测出 \
+  --field 'affected-areas=["API","UI"]' \
+  --field affected-areas=CLI
+```
+
+- An exact option value wins over an option ID.
+- A unique case- and whitespace-insensitive match is accepted with an
+  `option_value_normalized` warning.
+- Anything else fails before Jira is changed, listing the allowed options.
+- A single-option field may be set once; a multi-option field accepts a JSON
+  array of values and accumulates repeated `--field` values. Commas are not
+  separators.
+- Values written as a JSON object, `null`, or an array of objects, such as
+  `'customfield_11610={"value":"High"}'`, are sent unchanged.
+- Cascading selects are not coerced; write their JSON object explicitly.
+
+Allowed values come from the screen the write goes through: the transition
+screen for `issue move` and `issue bulk move`, the Edit screen for
+`issue update`, and the Create screen for `issue clone`. `issue add` does not
+read the Create screen and coerces only fields known locally as options. jiro
+first classifies fields from local metadata without a request, using the alias
+snapshot or any local snapshot of the same Jira Instance, and only an option
+field or a field of unknown type costs one screen request. `issue bulk move`
+reuses that request for issues sharing a Project, Issue Type, and transition,
+and `--dry-run` never requests screens. If the screen request fails, fields
+known locally as options are sent as `{"id"}` for digits and `{"value"}` for
+other text.
+
+### Field errors
+
+When Jira rejects a write with per-field errors, such as a workflow validator
+requiring a field, the text error reads `customfield_12406 (Output URL): ...`
+using names jiro already holds, and the JSON error envelope adds
+`fieldErrors`:
+
+```json
+{"schemaVersion":"1","error":{"kind":"api_error","message":"...","statusCode":400,
+ "fieldErrors":[{"id":"customfield_12406","name":"Output URL","message":"..."}]}}
+```
+
+Jira validators report one missing field at a time, so a transition may need
+several attempts; transition field metadata does not reveal validator
+requirements in advance.
 System fields are not accepted through typed-command `--field`; use their
 dedicated flags, such as `--resolution`, instead. The raw `jiro api --field`
 request builder is a separate contract and is not subject to this restriction.

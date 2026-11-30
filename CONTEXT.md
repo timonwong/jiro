@@ -64,6 +64,10 @@ _Avoid_: Field map, selected fields
 The Jira user identity authenticated for one operation, independent of the local Profile and Credential used to prove it.
 _Avoid_: Profile, Credential, account
 
+**Option Value Coercion**:
+jiro's conversion of a `--field` display value or option ID into the option object Jira requires for a single- or multi-option Custom Field, resolved against the allowed values of the screen the write goes through.
+_Avoid_: Option mapping, value translation
+
 **Field Metadata Snapshot**:
 A time-bounded copy of the fields visible to one Principal on one Jira Instance. It is disposable and is not the source of truth.
 _Avoid_: Field configuration, field registry

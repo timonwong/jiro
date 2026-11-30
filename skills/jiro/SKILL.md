@@ -79,6 +79,7 @@ Resolve Jira-owned names and write semantics before mutating:
 - Resolve a Link Type with `issue link types`; preserve the outward direction from `FROM` to `--to`.
 - Use a file or `-` for stdin for long descriptions and Comment Bodies, keeping inline and file forms mutually exclusive. `issue move --comment` is inline-only.
 - For `issue move --resolution`, use a resolution name, numeric ID, or `none` to clear. Use dedicated flags rather than passing system fields through `--field`.
+- For option Custom Fields, pass the display value or option ID returned by Jira (`--field customfield_11610=回归问题未自测出`); jiro converts it to the option object. Report any `option_value_normalized` warning.
 - Treat `--component` and `--fix-version` updates as full replacements. Use the single value `none` only for an empty final field.
 
 Preflight is complete when the exact Jira Instance, target Issues, current values,
@@ -96,6 +97,8 @@ jiro issue link add OPS-42 --to OPS-99 --type Blocks --output=json
 ```
 
 `issue move` sends its transition, Comment, Resolution, and Custom Fields in one Jira transition request. Delete an Issue Link by its Jira Link ID.
+
+When Jira rejects a write with field errors, read `.error.fieldErrors` (`id`, `name` when known, `message`) from the JSON error, supply every named field, and retry once per reported error: workflow validators report one missing field at a time and transition metadata does not reveal them in advance.
 
 Preserve partial results. A failed follow-up operation can leave a newly created Issue or ordinary update fields in Jira; retain the returned Issue Key and every confirmed update when reporting the failure.
 
