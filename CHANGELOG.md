@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/timonwong/jiro/compare/v0.14.0...v0.14.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **clone:** make issue clone work on Jira Data Center 8.4+ ([#158](https://github.com/timonwong/jiro/issues/158)) ([a8dd44c](https://github.com/timonwong/jiro/commit/a8dd44cf3e89bd9bef68b6cb8b3b68b752827c54)), closes [#157](https://github.com/timonwong/jiro/issues/157)
+
 ## [0.14.0](https://github.com/timonwong/jiro/compare/v0.13.0...v0.14.0) (2026-11-30)
 
 
