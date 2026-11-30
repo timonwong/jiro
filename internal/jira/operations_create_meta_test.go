@@ -97,6 +97,8 @@ func TestListCreateFieldsRejectsMalformedPages(t *testing.T) {
 	}{
 		{name: "legacy fields map", body: `{"fields":{"summary":{"name":"Summary"}}}`, want: "missing values"},
 		{name: "empty non-final page", body: `{"maxResults":50,"startAt":0,"total":3,"isLast":false,"values":[]}`, want: "pagination"},
+		{name: "unmarked empty page at wrong startAt", body: `{"startAt":0,"values":[]}`, want: "did not advance"},
+		{name: "unmarked empty page at negative startAt", body: `{"startAt":-1,"values":[]}`, want: "did not advance"},
 		{name: "repeated page", body: `{"maxResults":1,"startAt":0,"total":3,"isLast":false,"values":[{"fieldId":"summary","name":"Summary"}]}`, want: "pagination"},
 	}
 	for _, test := range tests {
@@ -108,6 +110,9 @@ func TestListCreateFieldsRejectsMalformedPages(t *testing.T) {
 					t.Fatalf("pagination did not stop after %d requests", requests)
 				}
 				body := test.body
+				if strings.HasPrefix(test.name, "unmarked empty page") && request.URL.Query().Get("startAt") == "" {
+					body = `{"startAt":0,"values":[{"fieldId":"summary","name":"Summary"}]}`
+				}
 				if test.name == "repeated page" && request.URL.Query().Get("startAt") != "" {
 					// Jira echoes the requested startAt but returns the same field again.
 					body = strings.Replace(body, `"startAt":0`, `"startAt":`+request.URL.Query().Get("startAt"), 1)

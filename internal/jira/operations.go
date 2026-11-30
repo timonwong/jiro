@@ -154,7 +154,7 @@ func (c *Client) ListCreateFields(ctx context.Context, projectKey, issueTypeID s
 		}
 		// Unlike the Agile endpoints, an empty page that carries no pagination
 		// markers is a normal end of this screen rather than a truncated listing.
-		if len(wire.Values) == 0 && wire.Total == nil && wire.IsLast == nil {
+		if len(wire.Values) == 0 && wire.Total == nil && wire.IsLast == nil && wire.StartAt == page.StartAt {
 			return normalizeCreateFields(fields), nil
 		}
 		if err := validateAgilePage("Create metadata", page.StartAt, wire.StartAt, len(wire.Values), wire.Total, wire.IsLast, nil); err != nil {
