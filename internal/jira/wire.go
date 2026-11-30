@@ -42,11 +42,20 @@ type wireEditMetaField struct {
 	AllowedValues []wireIssueType `json:"allowedValues"`
 }
 
-type wireCreateMeta struct {
-	Fields map[string]wireCreateMetaField `json:"fields"`
+// wireCreateMetaPage is one page of the project- and issue-type-scoped
+// Create metadata endpoint added in Jira 8.4.
+type wireCreateMetaPage struct {
+	StartAt    int                   `json:"startAt"`
+	MaxResults int                   `json:"maxResults"`
+	Total      *int                  `json:"total"`
+	IsLast     *bool                 `json:"isLast"`
+	Values     []wireCreateMetaField `json:"values"`
 }
 
-type wireCreateMetaField = wireScreenField
+type wireCreateMetaField struct {
+	FieldID string `json:"fieldId"`
+	wireScreenField
+}
 
 type wireStatus struct {
 	ID             string `json:"id"`
@@ -237,9 +246,9 @@ func normalizeField(w wireField) Field {
 	return Field{ID: w.ID, Name: w.Name, Custom: w.Custom, Type: w.Schema.Type, SchemaCustom: w.Schema.Custom}
 }
 
-func normalizeCreateFields(w wireCreateMeta) []CreateField {
-	fields := make([]CreateField, 0, len(w.Fields))
-	for id, field := range w.Fields {
+func normalizeCreateFields(wire map[string]wireScreenField) []CreateField {
+	fields := make([]CreateField, 0, len(wire))
+	for id, field := range wire {
 		operations := []string(nil)
 		if field.Operations != nil {
 			operations = append([]string{}, field.Operations...)

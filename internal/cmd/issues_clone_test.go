@@ -32,7 +32,7 @@ func TestIssueCloneCreatesLinkAndSprintInOrder(t *testing.T) {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"Context","priority":{"id":"3","name":"Major"},"assignee":{"name":"alice"},"labels":["one"],"components":[{"id":"10","name":"API"}],"fixVersions":[{"id":"20","name":"4.4"}],"parent":{"key":"OPS-0"},"customfield_12345":"copy", "customfield_10001":["Sprint@[id=42, state=ACTIVE]"]}}`)
 			}
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{"customfield_12345":{"name":"Release Flag","schema":{"type":"string"},"operations":["set"]},"customfield_10001":{"name":"Sprint","schema":{"type":"array","custom":"com.pyxis.greenhopper.jira:gh-sprint"},"operations":["set"]}}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":2,"isLast":true,"values":[{"fieldId":"customfield_12345","name":"Release Flag","schema":{"type":"string"},"operations":["set"]},{"fieldId":"customfield_10001","name":"Sprint","schema":{"type":"array","custom":"com.pyxis.greenhopper.jira:gh-sprint"},"operations":["set"]}]}`)
 		case "/rest/api/2/issueLinkType":
 			_, _ = io.WriteString(writer, `{"issueLinkTypes":[{"id":"10000","name":"Cloners","inward":"is cloned by","outward":"clones"}]}`)
 		case "/rest/api/2/issue":
@@ -97,7 +97,7 @@ func TestIssueCloneRejectsMultipleActiveSprintsBeforeCreate(t *testing.T) {
 		case "/rest/api/2/issue/OPS-1":
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_10001":["Sprint@[id=41, state=ACTIVE]","Sprint@[id=42, state=ACTIVE]"]}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{"customfield_10001":{"name":"Sprint","schema":{"custom":"com.pyxis.greenhopper.jira:gh-sprint"}}}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":1,"isLast":true,"values":[{"fieldId":"customfield_10001","name":"Sprint","schema":{"custom":"com.pyxis.greenhopper.jira:gh-sprint"}}]}`)
 		case "/rest/api/2/issue":
 			creates++
 		default:
@@ -120,7 +120,7 @@ func TestIssueCloneLinkFailurePreservesCreatedIssueAndRendersPartialResult(t *te
 		case "/rest/api/2/issue/OPS-1":
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":0,"isLast":true,"values":[]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":
@@ -154,7 +154,7 @@ func TestIssueCloneNoLinkAppliesExplicitOverrides(t *testing.T) {
 		case "/rest/api/2/issue/OPS-1":
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"old","assignee":{"name":"alice"},"components":[{"name":"API"}],"customfield_12345":"old"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{"customfield_12345":{"name":"Flag","schema":{"type":"string"}}}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":1,"isLast":true,"values":[{"fieldId":"customfield_12345","name":"Flag","schema":{"type":"string"}}]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":
@@ -199,7 +199,7 @@ func TestIssueCloneCopiesExplicitlyUnassignedSource(t *testing.T) {
 		case "/rest/api/2/issue/OPS-1":
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","assignee":null}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":0,"isLast":true,"values":[]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":
@@ -275,7 +275,7 @@ func TestIssueCloneClassifiesPreflightAndSourceErrors(t *testing.T) {
 					}
 					_, _ = io.WriteString(writer, body)
 				case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-					_, _ = io.WriteString(writer, `{"fields":{}}`)
+					_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":0,"isLast":true,"values":[]}`)
 				case "/rest/api/2/myself":
 					writeTestPrincipal(writer)
 				case "/rest/api/2/field":
@@ -319,7 +319,7 @@ func TestIssueCloneAcceptsCreateFieldWhenOperationsAreOmitted(t *testing.T) {
 			}
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{"customfield_12345":{"name":"Flag","schema":{"type":"string"}}}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":1,"isLast":true,"values":[{"fieldId":"customfield_12345","name":"Flag","schema":{"type":"string"}}]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":
@@ -355,7 +355,7 @@ func TestIssueCloneSprintFailurePreservesSuccessfulLink(t *testing.T) {
 		case "/rest/api/2/issue/OPS-1":
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_10001":["Sprint@[id=42, state=ACTIVE]"]}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":0,"isLast":true,"values":[]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":
@@ -393,13 +393,14 @@ func TestIssueCloneWarnsForNonCreatableCustomField(t *testing.T) {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 				return
 			}
-			wantFields := "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent,customfield_12345"
-			if fields != wantFields {
-				t.Fatalf("second source GET fields = %q, want %q", fields, wantFields)
+			// Listing every Custom Field ID can exceed Jira's request header limit.
+			if fields != "*all" {
+				t.Fatalf("second source GET fields = %q, want *all", fields)
 			}
-			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy"}}`)
+			// customfield_99999 is outside the Field Metadata Snapshot and the Create screen.
+			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy","customfield_99999":"unobserved"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{"customfield_12345":{"name":"Legacy Flag","schema":{"type":"string"},"operations":[]}}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":1,"isLast":true,"values":[{"fieldId":"customfield_12345","name":"Legacy Flag","schema":{"type":"string"},"operations":[]}]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":
@@ -451,13 +452,14 @@ func TestIssueCloneWarnsForCustomFieldAbsentFromCreateScreen(t *testing.T) {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 				return
 			}
-			wantFields := "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent,customfield_12345"
-			if fields != wantFields {
-				t.Fatalf("second source GET fields = %q, want %q", fields, wantFields)
+			// Listing every Custom Field ID can exceed Jira's request header limit.
+			if fields != "*all" {
+				t.Fatalf("second source GET fields = %q, want *all", fields)
 			}
-			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy"}}`)
+			// customfield_99999 is outside the Field Metadata Snapshot and the Create screen.
+			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"legacy","customfield_99999":"unobserved"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":0,"isLast":true,"values":[]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":
@@ -511,7 +513,7 @@ func TestIssueCloneMalformedSprintMembershipWarnsWithoutSprintMove(t *testing.T)
 			}
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_10001":["Sprint@[id=0, state=ACTIVE]","malformed"]}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
-			_, _ = io.WriteString(writer, `{"fields":{"customfield_10001":{"name":"Sprint","schema":{"type":"array","custom":"com.pyxis.greenhopper.jira:gh-sprint"},"operations":["set"]}}}`)
+			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":1,"isLast":true,"values":[{"fieldId":"customfield_10001","name":"Sprint","schema":{"type":"array","custom":"com.pyxis.greenhopper.jira:gh-sprint"},"operations":["set"]}]}`)
 		case "/rest/api/2/myself":
 			writeTestPrincipal(writer)
 		case "/rest/api/2/field":

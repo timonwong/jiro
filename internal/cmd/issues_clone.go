@@ -119,10 +119,14 @@ func (a *app) runIssueClone(command *cobra.Command, client *jira.Client, setting
 	if len(sprintFieldIDs) > 1 {
 		return apperr.New(apperr.KindAPI, fmt.Sprintf("Jira exposes multiple Sprint Custom Fields for issue %s", sourceKey))
 	}
-	source, err = client.ShowIssue(ctx, sourceKey, fieldIDs)
+	// Naming every visible Custom Field can push the query past Jira's request
+	// header limit, so read all fields and keep only the ones a narrowed read
+	// would have returned; that set is the clone warning boundary.
+	source, err = client.ShowIssue(ctx, sourceKey, []string{"*all"})
 	if err != nil {
 		return err
 	}
+	keepIssueFields(&source, fieldIDs)
 	if source.Project == nil || strings.TrimSpace(source.Project.Key) == "" {
 		return apperr.New(apperr.KindAPI, fmt.Sprintf("Jira issue %s has no Project", sourceKey))
 	}
@@ -331,6 +335,18 @@ func cloneCopiedFields(source jira.Issue, createFields []jira.CreateField, sprin
 		}
 	}
 	return fields
+}
+
+func keepIssueFields(issue *jira.Issue, fieldIDs []string) {
+	keep := make(map[string]struct{}, len(fieldIDs))
+	for _, id := range fieldIDs {
+		keep[id] = struct{}{}
+	}
+	for id := range issue.Fields {
+		if _, found := keep[id]; !found {
+			delete(issue.Fields, id)
+		}
+	}
 }
 
 func cloneSkippedFieldWarning(id string) output.Warning {
