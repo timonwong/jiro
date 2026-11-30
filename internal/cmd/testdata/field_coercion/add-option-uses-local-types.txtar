@@ -1,0 +1,44 @@
+issue add reaches no Create screen because --type is a name; option fields known locally are wrapped by shape with no extra request.
+-- args --
+-ojson
+issue
+add
+--project
+OPS
+--type
+Bug
+--summary
+Broken
+--field
+customfield_11610=Regression
+--field
+customfield_12501=10400
+-- cache.json --
+[{"id": "customfield_11610", "name": "DevBugRootCause", "custom": true, "type": "option", "schemaCustom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, {"id": "customfield_12501", "name": "Severity", "custom": true, "type": "option", "schemaCustom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}]
+-- POST /rest/api/2/issue --
+{"id":"2","key":"OPS-2"}
+-- want/exit --
+0
+-- want/requests --
+POST /rest/api/2/issue
+-- want/body POST /rest/api/2/issue --
+{
+  "fields": {
+    "customfield_11610": {
+      "value": "Regression"
+    },
+    "customfield_12501": {
+      "id": "10400"
+    },
+    "issuetype": {
+      "name": "Bug"
+    },
+    "project": {
+      "key": "OPS"
+    },
+    "summary": "Broken"
+  }
+}
+-- want/stdout --
+{"schemaVersion":"1","data":{"id":"2","key":"OPS-2"}}
+-- want/stderr --

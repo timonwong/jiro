@@ -222,10 +222,9 @@ type CommentInput struct {
 
 // Transition identifies a transition available for an issue.
 type Transition struct {
-	ID     string  `json:"id"`
-	Name   string  `json:"name"`
-	To     *Status `json:"to,omitempty"`
-	Fields []Field `json:"fields,omitempty"`
+	ID   string  `json:"id"`
+	Name string  `json:"name"`
+	To   *Status `json:"to,omitempty"`
 }
 
 // TransitionInput moves an issue using a Jira transition ID. Fields may
@@ -257,6 +256,11 @@ type CreateField struct {
 	Type         string   `json:"type,omitempty"`
 	SchemaCustom string   `json:"-"`
 	Operations   []string `json:"operations,omitempty"`
+	// Items, AllowedValues, and HasAllowedValues feed Option Value Coercion
+	// and are not part of any command's output.
+	Items            string        `json:"-"`
+	AllowedValues    []FieldOption `json:"-"`
+	HasAllowedValues bool          `json:"-"`
 }
 
 // FieldSelection records one requested Field Selector and the exact Jira

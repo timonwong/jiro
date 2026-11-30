@@ -163,7 +163,8 @@ jiro issue add --project OPS --type Story --summary "Agent-friendly output" \
   --field story-points=5
 ```
 
-Field aliases are resolved from Jira metadata. See
+Field aliases are resolved from Jira metadata, and option fields accept their
+display value, such as `--field customfield_11610=Regression`. See
 [Field Selectors and Custom Fields](docs/fields.md).
 
 ### Raw API

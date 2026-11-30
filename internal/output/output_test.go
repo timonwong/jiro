@@ -69,6 +69,22 @@ func TestErrorsAndValidation(t *testing.T) {
 	}
 }
 
+func TestJSONErrorIncludesJiraFieldErrors(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	err := New(&stdout, &stderr, FormatJSON, false).Error(&apperr.Error{
+		Kind: apperr.KindAPI, Message: "jira API returned HTTP 400: customfield_1 (Output URL): required", StatusCode: 400,
+		FieldErrors: []apperr.FieldError{{ID: "customfield_1", Name: "Output URL", Message: "required"}, {ID: "customfield_2", Message: "empty"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"schemaVersion":"1","error":{"kind":"api_error","message":"jira API returned HTTP 400: customfield_1 (Output URL): required","statusCode":400,` +
+		`"fieldErrors":[{"id":"customfield_1","name":"Output URL","message":"required"},{"id":"customfield_2","message":"empty"}]}}` + "\n"
+	if stdout.Len() != 0 || stderr.String() != want {
+		t.Fatalf("stdout=%q stderr=%q", stdout.String(), stderr.String())
+	}
+}
+
 func TestTableRendersSafeSingleLineTTYOutput(t *testing.T) {
 	var stdout bytes.Buffer
 	renderer := New(&stdout, nil, FormatText, false).WithTerminal(Terminal{IsTTY: true, Width: 80})

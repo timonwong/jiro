@@ -19,12 +19,22 @@ const (
 	KindPartialFailure Kind = "partial_failure"
 )
 
+// FieldError is one per-field error Jira reported, keyed by the Jira field ID.
+// Name is the display name when the caller could resolve it without another
+// request.
+type FieldError struct {
+	ID      string `json:"id"`
+	Name    string `json:"name,omitempty"`
+	Message string `json:"message"`
+}
+
 // Error carries a stable error category while preserving the underlying cause.
 type Error struct {
-	Kind       Kind
-	Message    string
-	StatusCode int
-	Cause      error
+	Kind        Kind
+	Message     string
+	StatusCode  int
+	Cause       error
+	FieldErrors []FieldError
 }
 
 func (e *Error) Error() string {

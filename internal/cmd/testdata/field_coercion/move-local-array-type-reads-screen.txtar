@@ -1,0 +1,43 @@
+The local snapshot has no array item type, so a local array field of an unrecognized custom type is resolved through the screen.
+-- args --
+-ojson
+issue
+move
+OPS-1
+--to
+41
+--field
+customfield_12600=["Linux","macOS"]
+-- cache.json --
+[{"id": "customfield_12600", "name": "Platforms", "custom": true, "type": "array", "schemaCustom": "com.example.jira:option-list"}]
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41 --
+{"transitions": [{"id": "41", "name": "Ready for QA", "fields": {"customfield_12600": {"name": "Platforms", "schema": {"type": "array", "items": "option", "custom": "com.example.jira:option-list"}, "allowedValues": [{"id": "7", "value": "Linux"}, {"id": "8", "value": "macOS"}]}}}]}
+-- POST /rest/api/2/issue/OPS-1/transitions --
+status: 204
+-- want/exit --
+0
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41
+POST /rest/api/2/issue/OPS-1/transitions
+-- want/body POST /rest/api/2/issue/OPS-1/transitions --
+{
+  "fields": {
+    "customfield_12600": [
+      {
+        "id": "7"
+      },
+      {
+        "id": "8"
+      }
+    ]
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/stdout --
+{"schemaVersion":"1","data":{"commented":false,"key":"OPS-1","transition":{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}},"transitioned":true}}
+-- want/stderr --

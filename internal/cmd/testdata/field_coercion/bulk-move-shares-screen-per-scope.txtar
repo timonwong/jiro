@@ -1,0 +1,87 @@
+Three issues in one Project and Issue Type share one screen request.
+-- args --
+-ojson
+issue
+bulk
+move
+--jql
+project = OPS
+--to
+41
+--field
+customfield_11610=回归问题未自测出
+--yes
+-- POST /rest/api/2/search --
+{"startAt": 0, "maxResults": 50, "total": 3, "issues": [{"id": "1", "key": "OPS-1", "fields": {"status": {"name": "Open"}, "project": {"id": "100", "key": "OPS"}, "issuetype": {"id": "10004", "name": "Bug"}}}, {"id": "2", "key": "OPS-2", "fields": {"status": {"name": "Open"}, "project": {"id": "100", "key": "OPS"}, "issuetype": {"id": "10004", "name": "Bug"}}}, {"id": "3", "key": "OPS-3", "fields": {"status": {"name": "Open"}, "project": {"id": "100", "key": "OPS"}, "issuetype": {"id": "10004", "name": "Bug"}}}]}
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- POST /rest/api/2/issue/OPS-1/transitions --
+status: 204
+-- GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41 --
+{"transitions": [{"id": "41", "name": "Ready for QA", "fields": {"customfield_11610": {"name": "DevBugRootCause", "schema": {"type": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, "allowedValues": [{"id": "13205", "value": "回归问题未自测出"}, {"id": "13206", "value": "Design Gap"}, {"id": "13207", "value": "design gap "}, {"id": "13208", "value": "Config"}]}, "customfield_12406": {"name": "Output URL", "schema": {"type": "string"}}, "customfield_10006": {"name": "Story Points", "schema": {"type": "number"}}, "customfield_12500": {"name": "Affected Areas", "schema": {"type": "array", "items": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:multicheckboxes"}, "allowedValues": [{"id": "1", "value": "API"}, {"id": "2", "value": "UI"}, {"id": "3", "value": "CLI"}]}}}]}
+-- GET /rest/api/2/issue/OPS-2/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- POST /rest/api/2/issue/OPS-2/transitions --
+status: 204
+-- GET /rest/api/2/issue/OPS-3/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- POST /rest/api/2/issue/OPS-3/transitions --
+status: 204
+-- want/exit --
+0
+-- want/requests --
+POST /rest/api/2/search
+GET /rest/api/2/issue/OPS-1/transitions
+GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41
+POST /rest/api/2/issue/OPS-1/transitions
+GET /rest/api/2/issue/OPS-2/transitions
+POST /rest/api/2/issue/OPS-2/transitions
+GET /rest/api/2/issue/OPS-3/transitions
+POST /rest/api/2/issue/OPS-3/transitions
+-- want/body POST /rest/api/2/issue/OPS-1/transitions --
+{
+  "fields": {
+    "customfield_11610": {
+      "id": "13205"
+    }
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/body POST /rest/api/2/issue/OPS-2/transitions --
+{
+  "fields": {
+    "customfield_11610": {
+      "id": "13205"
+    }
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/body POST /rest/api/2/issue/OPS-3/transitions --
+{
+  "fields": {
+    "customfield_11610": {
+      "id": "13205"
+    }
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/body POST /rest/api/2/search --
+{
+  "fields": [
+    "status",
+    "assignee",
+    "project",
+    "issuetype"
+  ],
+  "jql": "project = OPS",
+  "maxResults": 50
+}
+-- want/stdout --
+{"schemaVersion":"1","data":{"operation":"transition","dryRun":false,"jql":"project = OPS","total":3,"ready":3,"succeeded":3,"failed":0,"unchanged":0,"unknown":0,"notAttempted":0,"items":[{"issueKey":"OPS-1","outcome":"succeeded","current":{"status":{"id":"","name":"Open"}},"target":{"transitionSpec":"41","transition":{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}}},{"issueKey":"OPS-2","outcome":"succeeded","current":{"status":{"id":"","name":"Open"}},"target":{"transitionSpec":"41","transition":{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}}},{"issueKey":"OPS-3","outcome":"succeeded","current":{"status":{"id":"","name":"Open"}},"target":{"transitionSpec":"41","transition":{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}}}]}}
+-- want/stderr --

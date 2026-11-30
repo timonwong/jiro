@@ -1,0 +1,33 @@
+A field the local snapshot knows is not an option never costs a screen request.
+-- args --
+-ojson
+issue
+move
+OPS-1
+--to
+41
+--field
+customfield_10006=5
+-- cache.json --
+[{"id": "customfield_11610", "name": "DevBugRootCause", "custom": true, "type": "option", "schemaCustom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, {"id": "customfield_12501", "name": "Severity", "custom": true, "type": "option", "schemaCustom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, {"id": "customfield_10006", "name": "Story Points", "custom": true, "type": "number"}]
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- POST /rest/api/2/issue/OPS-1/transitions --
+status: 204
+-- want/exit --
+0
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+POST /rest/api/2/issue/OPS-1/transitions
+-- want/body POST /rest/api/2/issue/OPS-1/transitions --
+{
+  "fields": {
+    "customfield_10006": 5
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/stdout --
+{"schemaVersion":"1","data":{"commented":false,"key":"OPS-1","transition":{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}},"transitioned":true}}
+-- want/stderr --

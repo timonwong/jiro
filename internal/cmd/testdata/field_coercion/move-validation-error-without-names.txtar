@@ -1,0 +1,26 @@
+Without metadata the field errors keep their IDs and cost no extra request.
+-- args --
+issue
+move
+OPS-1
+--to
+41
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- POST /rest/api/2/issue/OPS-1/transitions --
+status: 400
+{"errorMessages": [], "errors": {"customfield_12406": "PR 地址必填", "customfield_12147": "根因描述为空"}}
+-- want/exit --
+5
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+POST /rest/api/2/issue/OPS-1/transitions
+-- want/body POST /rest/api/2/issue/OPS-1/transitions --
+{
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/stdout --
+-- want/stderr --
+jira API returned HTTP 400: customfield_12147: 根因描述为空; customfield_12406: PR 地址必填

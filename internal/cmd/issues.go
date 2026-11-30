@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -166,10 +167,19 @@ func (a *app) issueCreateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resolvedFields, err := a.resolveFields(command.Context(), client, settings, fields)
+			plan, err := a.planFields(command.Context(), client, settings, fields)
 			if err != nil {
 				return err
 			}
+			// Create metadata is keyed by Issue Type ID while --type is a name,
+			// so issue add coerces from local field types alone rather than
+			// paying two requests to reach the Create screen.
+			var screen fieldScreen
+			resolvedFields, warnings, err := plan.apply(screen)
+			if err != nil {
+				return err
+			}
+			a.addWarnings(warnings)
 			applyStandardFields(resolvedFields, priority, assignee, labels, command.Flags().Changed("label"))
 			if strings.TrimSpace(parent) != "" {
 				resolvedFields["parent"] = map[string]string{"key": parent}
@@ -182,7 +192,7 @@ func (a *app) issueCreateCommand() *cobra.Command {
 			}
 			issue, err := client.CreateIssue(command.Context(), input)
 			if err != nil {
-				return err
+				return plan.nameErrors(err, screen)
 			}
 			result := map[string]any{"id": issue.ID, "key": issue.Key}
 			if strings.TrimSpace(sprint) != "" {
@@ -268,10 +278,21 @@ func (a *app) issueUpdateCommand() *cobra.Command {
 				}
 				resolvedSprint = &value
 			}
-			resolvedFields, err := a.resolveFields(command.Context(), client, settings, fields)
+			plan, err := a.planFields(command.Context(), client, settings, fields)
 			if err != nil {
 				return err
 			}
+			screen, err := plan.loadScreen(command.Context(), func(ctx context.Context) (map[string]jira.ScreenField, error) {
+				return client.EditScreenFields(ctx, args[0])
+			})
+			if err != nil {
+				return err
+			}
+			resolvedFields, warnings, err := plan.apply(screen)
+			if err != nil {
+				return err
+			}
+			a.addWarnings(warnings)
 			applyStandardFields(resolvedFields, priority, assignee, labels, command.Flags().Changed("label"))
 			applyNamedIssueField(resolvedFields, "components", components, command.Flags().Changed("component"), true)
 			applyNamedIssueField(resolvedFields, "fixVersions", fixVersions, command.Flags().Changed("fix-version"), true)
@@ -285,7 +306,7 @@ func (a *app) issueUpdateCommand() *cobra.Command {
 			}
 			if hasFieldUpdate {
 				if err := client.UpdateIssue(command.Context(), args[0], input); err != nil {
-					return err
+					return plan.nameErrors(err, screen)
 				}
 			}
 			result := map[string]any{"key": args[0], "updated": true}
@@ -508,16 +529,27 @@ func (a *app) issueTransitionCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resolvedFields, err := a.resolveFields(command.Context(), client, settings, fields)
+			plan, err := a.planFields(command.Context(), client, settings, fields)
 			if err != nil {
 				return err
 			}
+			screen, err := plan.loadScreen(command.Context(), func(ctx context.Context) (map[string]jira.ScreenField, error) {
+				return client.TransitionScreenFields(ctx, args[0], transition.ID)
+			})
+			if err != nil {
+				return err
+			}
+			resolvedFields, warnings, err := plan.apply(screen)
+			if err != nil {
+				return err
+			}
+			a.addWarnings(warnings)
 			if resolutionValue != nil {
 				resolvedFields["resolution"] = resolutionValue.fieldValue
 			}
 			input := jira.TransitionInput{ID: transition.ID, Fields: resolvedFields, Comment: commentValue}
 			if err := client.Transition(command.Context(), args[0], input); err != nil {
-				return err
+				return plan.nameErrors(err, screen)
 			}
 			result := map[string]any{
 				"key": args[0], "transition": transition, "transitioned": true, "commented": commentChanged,

@@ -23,6 +23,20 @@ For typed mutations, use `customfield_N` directly when known. Use a Custom Field
 
 Typed-command `--field key=value` accepts only a Custom Field ID or Custom Field Alias, decodes JSON first, and otherwise uses a string. Quote object and array values so the shell passes valid JSON, and use dedicated flags for system fields.
 
+## Write option fields
+
+Single- and multi-option Custom Fields accept the option's display value or option ID; jiro resolves it against the allowed values of the screen being written and sends `{"id":"..."}`:
+
+```bash
+jiro issue move AIT-1 --to "Ready for QA" --field customfield_11610=回归问题未自测出 --output=json
+jiro issue update AIT-1 --field 'customfield_12500=["API","UI"]' --field customfield_12500=CLI --output=json
+```
+
+- An exact value wins over an ID. A unique case- or whitespace-insensitive match succeeds with an `option_value_normalized` warning; report it.
+- No match or several loose matches is `invalid_input` listing the allowed options; pick one from that list instead of guessing.
+- Set a single-option field once. A multi-option field takes a JSON array of values and accumulates repeated `--field` values; commas are not separators.
+- A JSON object, `null`, or array of objects is sent unchanged. Cascading selects still need an explicit object such as `'{"value":"A","child":{"value":"B"}}'`.
+
 ## Read Sprint Memberships
 
 Select the Sprint field through its display-name Field Selector to request typed Sprint Memberships. When metadata identifies Jira Software's Sprint schema, each Issue adds `.sprints` while preserving the complete value under `.fields[customfield_N]`.

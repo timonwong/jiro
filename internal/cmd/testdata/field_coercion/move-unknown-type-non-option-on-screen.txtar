@@ -1,0 +1,34 @@
+Without a local snapshot the screen decides: a number field keeps its JSON number.
+-- args --
+-ojson
+issue
+move
+OPS-1
+--to
+41
+--field
+customfield_10006=5
+-- GET /rest/api/2/issue/OPS-1/transitions --
+{"transitions":[{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}}]}
+-- GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41 --
+{"transitions": [{"id": "41", "name": "Ready for QA", "fields": {"customfield_11610": {"name": "DevBugRootCause", "schema": {"type": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:select"}, "allowedValues": [{"id": "13205", "value": "回归问题未自测出"}, {"id": "13206", "value": "Design Gap"}, {"id": "13207", "value": "design gap "}, {"id": "13208", "value": "Config"}]}, "customfield_12406": {"name": "Output URL", "schema": {"type": "string"}}, "customfield_10006": {"name": "Story Points", "schema": {"type": "number"}}, "customfield_12500": {"name": "Affected Areas", "schema": {"type": "array", "items": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:multicheckboxes"}, "allowedValues": [{"id": "1", "value": "API"}, {"id": "2", "value": "UI"}, {"id": "3", "value": "CLI"}]}}}]}
+-- POST /rest/api/2/issue/OPS-1/transitions --
+status: 204
+-- want/exit --
+0
+-- want/requests --
+GET /rest/api/2/issue/OPS-1/transitions
+GET /rest/api/2/issue/OPS-1/transitions?expand=transitions.fields&transitionId=41
+POST /rest/api/2/issue/OPS-1/transitions
+-- want/body POST /rest/api/2/issue/OPS-1/transitions --
+{
+  "fields": {
+    "customfield_10006": 5
+  },
+  "transition": {
+    "id": "41"
+  }
+}
+-- want/stdout --
+{"schemaVersion":"1","data":{"commented":false,"key":"OPS-1","transition":{"id":"41","name":"Ready for QA","to":{"id":"10","name":"QA"}},"transitioned":true}}
+-- want/stderr --
