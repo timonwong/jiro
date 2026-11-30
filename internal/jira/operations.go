@@ -134,22 +134,46 @@ func (c *Client) ListIssueTypesForIssue(ctx context.Context, key string) ([]Issu
 
 // ListCreateFields returns the fields Jira exposes on the Create screen for a
 // Project and Issue Type. The endpoint is intentionally scoped to the target
-// pair because instance-wide field metadata includes read-only fields.
+// pair because instance-wide field metadata includes read-only fields. Jira
+// pages this endpoint, so every page is read before the screen is complete.
 func (c *Client) ListCreateFields(ctx context.Context, projectKey, issueTypeID string) ([]CreateField, error) {
 	projectKey = strings.TrimSpace(projectKey)
 	issueTypeID = strings.TrimSpace(issueTypeID)
 	if projectKey == "" || issueTypeID == "" {
 		return nil, apperr.New(apperr.KindInvalidInput, "project key and issue type ID are required")
 	}
-	var wire wireCreateMeta
 	path := "rest/api/2/issue/createmeta/" + url.PathEscape(projectKey) + "/issuetypes/" + url.PathEscape(issueTypeID)
-	if err := c.do(ctx, http.MethodGet, path, nil, nil, &wire); err != nil {
-		return nil, err
+	fields := make(map[string]wireScreenField)
+	for page := (Page{}); ; {
+		var wire wireCreateMetaPage
+		if err := c.do(ctx, http.MethodGet, path, pageQuery(page), nil, &wire); err != nil {
+			return nil, err
+		}
+		if wire.Values == nil {
+			return nil, apperr.New(apperr.KindAPI, "Jira Create metadata response is missing values")
+		}
+		if err := validateAgilePage("Create metadata", page.StartAt, wire.StartAt, len(wire.Values), wire.Total, wire.IsLast, nil); err != nil {
+			return nil, err
+		}
+		added := 0
+		for _, field := range wire.Values {
+			if field.FieldID == "" {
+				return nil, apperr.New(apperr.KindAPI, "Jira Create metadata response contains a field without fieldId")
+			}
+			if _, duplicate := fields[field.FieldID]; duplicate {
+				continue
+			}
+			fields[field.FieldID] = field.wireScreenField
+			added++
+		}
+		if len(wire.Values) > 0 && added == 0 {
+			return nil, apperr.New(apperr.KindAPI, fmt.Sprintf("Jira Create metadata pagination returned no new fields at startAt %d", wire.StartAt))
+		}
+		if !hasNextPage(wire.StartAt, len(wire.Values), intValue(wire.Total), boolPointerValue(wire.IsLast)) {
+			return normalizeCreateFields(fields), nil
+		}
+		page.StartAt = wire.StartAt + len(wire.Values)
 	}
-	if wire.Fields == nil {
-		return nil, apperr.New(apperr.KindAPI, "Jira Create metadata response is missing fields")
-	}
-	return normalizeCreateFields(wire), nil
 }
 
 // UpdateIssueType changes one Issue's type through Jira's generic Edit Issue

@@ -248,7 +248,12 @@ func TestIssueCloneCoercesExplicitOptionFromCreateScreenWithoutExtraRequests(t *
 		case "/rest/api/2/issue/OPS-1":
 			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10004","name":"Bug"},"summary":"Source"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10004":
-			_, _ = io.WriteString(writer, `{"fields":{"customfield_11610":{"name":"DevBugRootCause","schema":{"type":"option","custom":"com.atlassian.jira.plugin.system.customfieldtypes:select"},"operations":["set"],"allowedValues":[{"id":"13205","value":"回归问题未自测出"}]}}}`)
+			// The option field sits on the second Create metadata page.
+			if request.URL.Query().Get("startAt") == "" {
+				_, _ = io.WriteString(writer, `{"maxResults":1,"startAt":0,"total":2,"isLast":false,"values":[{"fieldId":"summary","name":"Summary","required":true,"schema":{"type":"string"},"operations":["set"]}]}`)
+				return
+			}
+			_, _ = io.WriteString(writer, `{"maxResults":1,"startAt":1,"total":2,"isLast":true,"values":[{"fieldId":"customfield_11610","name":"DevBugRootCause","schema":{"type":"option","custom":"com.atlassian.jira.plugin.system.customfieldtypes:select"},"operations":["set"],"allowedValues":[{"id":"13205","value":"回归问题未自测出"}]}]}`)
 		case "/rest/api/2/issue":
 			var payload struct {
 				Fields map[string]any `json:"fields"`
@@ -276,7 +281,7 @@ func TestIssueCloneCoercesExplicitOptionFromCreateScreenWithoutExtraRequests(t *
 	}
 	wantPaths := []string{
 		"GET /rest/api/2/issue/OPS-1", "GET /rest/api/2/issue/createmeta/OPS/issuetypes/10004",
-		"GET /rest/api/2/myself", "GET /rest/api/2/field", "GET /rest/api/2/issue/OPS-1", "POST /rest/api/2/issue",
+		"GET /rest/api/2/issue/createmeta/OPS/issuetypes/10004", "GET /rest/api/2/myself", "GET /rest/api/2/field", "GET /rest/api/2/issue/OPS-1", "POST /rest/api/2/issue",
 	}
 	if strings.Join(paths, "\n") != strings.Join(wantPaths, "\n") {
 		t.Fatalf("paths:\n%s\nwant:\n%s", strings.Join(paths, "\n"), strings.Join(wantPaths, "\n"))
