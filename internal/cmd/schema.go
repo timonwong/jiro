@@ -99,7 +99,7 @@ func schemaDocument() cliSchema {
 			commandWithFlags("issue list", nil, false, "", []flagSchema{
 				flag("project", "p", "string"), flag("status", "", "string"), flag("assignee", "", "string"),
 				flag("type", "t", "string"), flag("resolution", "", "string"), flag("reporter", "", "string"),
-				repeatableFlag("label", "", "string"), repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"),
+				repeatableFlag("label", "", "string"), repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"), repeatableFlag("affects-version", "", "string"),
 				flag("sprint", "", "string"), flag("parent", "", "issue-key"), flag("created", "", "jira-date"), flag("updated", "", "jira-date"),
 				flag("jql", "q", "string"), flagDefault("limit", "n", "integer", 50),
 				flagDefault("offset", "", "integer", 0), flag("all", "", "boolean"), flag("fields", "", "field-selector-list"),
@@ -109,19 +109,19 @@ func schemaDocument() cliSchema {
 				requiredFlag("project", "p", "string"), requiredFlag("type", "t", "string"), requiredFlag("summary", "s", "string"),
 				flag("description", "", "string"), flag("description-file", "", "path-or-stdin"), flagDefault("input-format", "", "enum:jira|jfm|markdown", "jira"),
 				flag("priority", "", "string"), flag("assignee", "", "string"), repeatableFlag("label", "", "string"), flag("parent", "", "issue-key"),
-				repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"), flag("sprint", "", "string"),
+				repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"), repeatableFlag("affects-version", "", "string"), flag("sprint", "", "string"),
 				flag("sprint-board", "", "string"), repeatableFlag("field", "", "custom-field-alias-or-id=value"),
 			}, object("id", "key", "sprint", "sprintMoved")),
 			normalizedCommand(commandSchema{Name: "issue clone", Auth: true, Mutating: true, Args: "SOURCE", Flags: []flagSchema{
 				flag("summary", "s", "string"), flag("description", "", "string"), flag("description-file", "", "path-or-stdin"),
 				flagDefault("input-format", "", "enum:jira|jfm|markdown", "jira"), flag("priority", "", "string"), flag("assignee", "", "string"),
-				repeatableFlag("label", "", "string"), repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"),
+				repeatableFlag("label", "", "string"), repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"), repeatableFlag("affects-version", "", "string"),
 				repeatableFlag("field", "", "custom-field-alias-or-id=value"), flag("no-link", "", "boolean"),
 			}, JSONData: object("sourceIssueKey", "id", "key", "linked", "sprintMoved", "link", "sprint"), Warnings: []string{"issue_clone_custom_field_skipped", "sprint_membership_normalization"}}),
 			commandWithFlags("issue update", nil, true, "ISSUE-KEY", []flagSchema{
 				flag("summary", "s", "string"), conflictingFlag("type", "t", "string", issueTypeUpdateConflictingFlags...), flag("description", "", "string"), flag("description-file", "", "path-or-stdin"),
 				flagDefault("input-format", "", "enum:jira|jfm|markdown", "jira"), flag("priority", "", "string"), flag("assignee", "", "string"),
-				repeatableFlag("label", "", "string"), repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"), flag("sprint", "", "string"),
+				repeatableFlag("label", "", "string"), repeatableFlag("component", "", "string"), repeatableFlag("fix-version", "", "string"), repeatableFlag("affects-version", "", "string"), flag("sprint", "", "string"),
 				flag("sprint-board", "", "string"), repeatableFlag("field", "", "custom-field-alias-or-id=value"),
 			}, object("key", "updated", "unchanged", "unknown", "issueType", "sprint", "sprintMoved")),
 			command("issue list-types", false, "ISSUE-KEY", object("issueKey", "currentIssueType", "issueTypes")),
@@ -267,7 +267,7 @@ func typeDefinitions() map[string]any {
 func issueTypeDefinition() map[string]any {
 	result := object(
 		"id", "key", "summary", "description", "project", "issueType", "status", "priority", "assignee", "reporter",
-		"parent", "labels", "components", "fixVersions", "created", "updated", "fields",
+		"parent", "labels", "components", "fixVersions", "versions", "created", "updated", "fields",
 	)
 	result["sprints"] = []any{"SprintMembership"}
 	return result

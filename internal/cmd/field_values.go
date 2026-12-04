@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -105,7 +106,7 @@ func (a *app) resolveFieldKeys(ctx context.Context, client *jira.Client, setting
 		for i, key := range keys {
 			id, err := jira.ResolveCustomField(key, fields)
 			if err != nil {
-				return nil, err
+				return nil, withSystemFieldHint(key, err)
 			}
 			ids[i] = id
 		}
@@ -124,6 +125,28 @@ func (a *app) resolveFieldKeys(ctx context.Context, client *jira.Client, setting
 	}
 	ids, err = resolve(refreshed.fields)
 	return ids, refreshed.fields, err
+}
+
+// systemFieldFlags maps the IDs and display-name aliases of Jira system fields
+// to the typed flag that writes them. --field addresses Custom Fields only, so
+// without this a system field key fails as an unknown alias. Every flag listed
+// must exist on issue add, update, and clone.
+var systemFieldFlags = map[string]string{
+	"versions": "affects-version", "affects-version": "affects-version", "affects-versions": "affects-version", "affects-version-s": "affects-version",
+	"fixversions": "fix-version", "fix-version": "fix-version", "fix-versions": "fix-version", "fix-version-s": "fix-version",
+	"components": "component", "component": "component", "component-s": "component",
+	"labels": "label", "label": "label",
+	"summary": "summary", "description": "description", "priority": "priority", "assignee": "assignee",
+}
+
+// withSystemFieldHint is applied only after alias resolution failed, so a
+// Custom Field whose name collides with a system field still resolves.
+func withSystemFieldHint(key string, err error) error {
+	flag, found := systemFieldFlags[jira.Slug(key)]
+	if !found || !errors.Is(err, jira.ErrCustomFieldNotFound) {
+		return err
+	}
+	return apperr.New(apperr.KindInvalidInput, fmt.Sprintf("%v; %q is a Jira system field, use --%s instead of --field", err, key, flag))
 }
 
 // needsScreen reports whether some value may be an option that only screen

@@ -80,7 +80,8 @@ Resolve Jira-owned names and write semantics before mutating:
 - Use a file or `-` for stdin for long descriptions and Comment Bodies, keeping inline and file forms mutually exclusive. `issue move --comment` is inline-only.
 - For `issue move --resolution`, use a resolution name, numeric ID, or `none` to clear. Use dedicated flags rather than passing system fields through `--field`.
 - For option Custom Fields, pass the display value or option ID returned by Jira (`--field customfield_11610=回归问题未自测出`); jiro converts it to the option object. Report any `option_value_normalized` warning.
-- Treat `--component` and `--fix-version` updates as full replacements. Use the single value `none` only for an empty final field.
+- Set Jira's `Affects Version/s` with `--affects-version`, not `--field versions=…`.
+- Treat `--component`, `--fix-version`, and `--affects-version` updates as full replacements. Use the single value `none` only for an empty final field.
 
 Preflight is complete when the exact Jira Instance, target Issues, current values,
 every text body's input-format classification, Jira-owned selectors, and final

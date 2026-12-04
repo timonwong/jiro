@@ -167,6 +167,7 @@ type Issue struct {
 	Labels      []string            `json:"labels,omitempty"`
 	Components  []Component         `json:"components,omitempty"`
 	FixVersions []Version           `json:"fixVersions,omitempty"`
+	Versions    []Version           `json:"versions,omitempty"`
 	Created     string              `json:"created,omitempty"`
 	Updated     string              `json:"updated,omitempty"`
 	Fields      map[string]any      `json:"fields,omitempty"`

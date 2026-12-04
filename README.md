@@ -113,7 +113,8 @@ name.
 
 ```sh
 jiro issue add --project OPS --type Bug --summary "Broken deployment" \
-  --parent OPS-10 --component API --fix-version 4.5 --sprint active
+  --parent OPS-10 --component API --fix-version 4.5 --affects-version 4.4 \
+  --sprint active
 jiro issue update OPS-42 --priority High --component API
 jiro issue clone OPS-42
 jiro issue assign OPS-42 --assignee me
@@ -121,8 +122,8 @@ jiro issue comment add OPS-42 --body "Deployed to staging."
 jiro issue comment edit OPS-42 10001 --body "Deployment verified."
 ```
 
-`--component` and `--fix-version` replace the whole field; a single `none`
-clears it.
+`--component`, `--fix-version`, and `--affects-version` replace the whole
+field; a single `none` clears it.
 
 ### Markdown descriptions
 

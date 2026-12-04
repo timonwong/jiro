@@ -25,11 +25,11 @@ func TestIssueCloneCreatesLinkAndSprintInOrder(t *testing.T) {
 			_, _ = io.WriteString(writer, `[{"id":"customfield_12345","name":"Release Flag","custom":true,"schema":{"type":"string"}},{"id":"customfield_10001","name":"Sprint","custom":true,"schema":{"type":"array","custom":"com.pyxis.greenhopper.jira:gh-sprint"}}]`)
 		case "/rest/api/2/issue/OPS-1":
 			if request.Method == http.MethodGet {
-				if request.URL.Query().Get("fields") == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent" {
-					_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"Context","priority":{"id":"3","name":"Major"},"assignee":{"name":"alice"},"labels":["one"],"components":[{"id":"10","name":"API"}],"fixVersions":[{"id":"20","name":"4.4"}],"parent":{"key":"OPS-0"}}}`)
+				if request.URL.Query().Get("fields") == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,versions,parent" {
+					_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"Context","priority":{"id":"3","name":"Major"},"assignee":{"name":"alice"},"labels":["one"],"components":[{"id":"10","name":"API"}],"fixVersions":[{"id":"20","name":"4.4"}],"versions":[{"id":"21","name":"4.3"}],"parent":{"key":"OPS-0"}}}`)
 					return
 				}
-				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"Context","priority":{"id":"3","name":"Major"},"assignee":{"name":"alice"},"labels":["one"],"components":[{"id":"10","name":"API"}],"fixVersions":[{"id":"20","name":"4.4"}],"parent":{"key":"OPS-0"},"customfield_12345":"copy", "customfield_10001":["Sprint@[id=42, state=ACTIVE]"]}}`)
+				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"Context","priority":{"id":"3","name":"Major"},"assignee":{"name":"alice"},"labels":["one"],"components":[{"id":"10","name":"API"}],"fixVersions":[{"id":"20","name":"4.4"}],"versions":[{"id":"21","name":"4.3"}],"parent":{"key":"OPS-0"},"customfield_12345":"copy", "customfield_10001":["Sprint@[id=42, state=ACTIVE]"]}}`)
 			}
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
 			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":2,"isLast":true,"values":[{"fieldId":"customfield_12345","name":"Release Flag","schema":{"type":"string"},"operations":["set"]},{"fieldId":"customfield_10001","name":"Sprint","schema":{"type":"array","custom":"com.pyxis.greenhopper.jira:gh-sprint"},"operations":["set"]}]}`)
@@ -47,6 +47,9 @@ func TestIssueCloneCreatesLinkAndSprintInOrder(t *testing.T) {
 			}
 			if payload.Fields["customfield_12345"] != "copy" || payload.Fields["customfield_10001"] != nil {
 				t.Fatalf("custom fields = %#v", payload.Fields)
+			}
+			if got, ok := payload.Fields["versions"].([]any); !ok || len(got) != 1 || got[0].(map[string]any)["id"] != "21" {
+				t.Fatalf("versions = %#v", payload.Fields["versions"])
 			}
 			_, _ = io.WriteString(writer, `{"id":"2","key":"OPS-2"}`)
 		case "/rest/api/2/issueLink":
@@ -152,7 +155,7 @@ func TestIssueCloneNoLinkAppliesExplicitOverrides(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/rest/api/2/issue/OPS-1":
-			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"old","assignee":{"name":"alice"},"components":[{"name":"API"}],"customfield_12345":"old"}}`)
+			_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","description":"old","assignee":{"name":"alice"},"components":[{"name":"API"}],"versions":[{"name":"4.3"}],"customfield_12345":"old"}}`)
 		case "/rest/api/2/issue/createmeta/OPS/issuetypes/10001":
 			_, _ = io.WriteString(writer, `{"maxResults":50,"startAt":0,"total":1,"isLast":true,"values":[{"fieldId":"customfield_12345","name":"Flag","schema":{"type":"string"}}]}`)
 		case "/rest/api/2/myself":
@@ -174,6 +177,9 @@ func TestIssueCloneNoLinkAppliesExplicitOverrides(t *testing.T) {
 			if got, ok := payload.Fields["components"].([]any); !ok || len(got) != 0 {
 				t.Fatalf("components = %#v", payload.Fields["components"])
 			}
+			if got, ok := payload.Fields["versions"].([]any); !ok || len(got) != 1 || got[0].(map[string]any)["name"] != "4.4" {
+				t.Fatalf("versions = %#v", payload.Fields["versions"])
+			}
 			_, _ = io.WriteString(writer, `{"id":"2","key":"OPS-2"}`)
 		default:
 			t.Fatalf("unexpected %s %s", request.Method, request.URL.Path)
@@ -185,7 +191,7 @@ func TestIssueCloneNoLinkAppliesExplicitOverrides(t *testing.T) {
 	a := newFieldCacheTestApp(stdout, stderr, fieldcache.New(t.TempDir(), nil))
 	code := a.execute([]string{
 		"--config", writeCLIConfig(t, server.URL, false), "-ojson", "issue", "clone", "OPS-1", "--no-link",
-		"--summary", "Replacement", "--description", "new", "--assignee", "none", "--component", "none", "--field", "customfield_12345=explicit",
+		"--summary", "Replacement", "--description", "new", "--assignee", "none", "--component", "none", "--affects-version", "4.4", "--field", "customfield_12345=explicit",
 	})
 	if code != 0 || stderr.Len() != 0 || linkTypeCalls != 0 || !strings.Contains(stdout.String(), `"enabled":false`) {
 		t.Fatalf("code=%d linkTypes=%d stdout=%s stderr=%s", code, linkTypeCalls, stdout, stderr)
@@ -313,7 +319,7 @@ func TestIssueCloneAcceptsCreateFieldWhenOperationsAreOmitted(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/rest/api/2/issue/OPS-1":
-			if request.Method == http.MethodGet && request.URL.Query().Get("fields") != "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent" {
+			if request.Method == http.MethodGet && request.URL.Query().Get("fields") != "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,versions,parent" {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source","customfield_12345":"copied"}}`)
 				return
 			}
@@ -389,7 +395,7 @@ func TestIssueCloneWarnsForNonCreatableCustomField(t *testing.T) {
 		switch request.URL.Path {
 		case "/rest/api/2/issue/OPS-1":
 			fields := request.URL.Query().Get("fields")
-			if fields == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent" {
+			if fields == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,versions,parent" {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 				return
 			}
@@ -448,7 +454,7 @@ func TestIssueCloneWarnsForCustomFieldAbsentFromCreateScreen(t *testing.T) {
 		switch request.URL.Path {
 		case "/rest/api/2/issue/OPS-1":
 			fields := request.URL.Query().Get("fields")
-			if fields == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent" {
+			if fields == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,versions,parent" {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 				return
 			}
@@ -507,7 +513,7 @@ func TestIssueCloneMalformedSprintMembershipWarnsWithoutSprintMove(t *testing.T)
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		switch request.URL.Path {
 		case "/rest/api/2/issue/OPS-1":
-			if request.URL.Query().Get("fields") == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,parent" {
+			if request.URL.Query().Get("fields") == "project,issuetype,summary,description,priority,assignee,labels,components,fixVersions,versions,parent" {
 				_, _ = io.WriteString(writer, `{"id":"1","key":"OPS-1","fields":{"project":{"key":"OPS"},"issuetype":{"id":"10001","name":"Task"},"summary":"Source"}}`)
 				return
 			}

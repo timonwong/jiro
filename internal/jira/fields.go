@@ -3,6 +3,7 @@ package jira
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -141,6 +142,10 @@ func (c *Client) ResolveCustomField(ctx context.Context, alias string) (string, 
 	return ResolveCustomField(alias, fields)
 }
 
+// ErrCustomFieldNotFound marks a Custom Field Alias that matched no Custom
+// Field, as opposed to one that matched several.
+var ErrCustomFieldNotFound = errors.New("custom field alias not found")
+
 // ResolveCustomField resolves an alias using supplied live field definitions.
 // It is useful when callers already fetched /field and want to avoid another
 // request.
@@ -162,7 +167,7 @@ func ResolveCustomField(alias string, fields []Field) (string, error) {
 	case 1:
 		return matches[0].ID, nil
 	case 0:
-		return "", apperr.New(apperr.KindInvalidInput, fmt.Sprintf("custom field alias %q was not found", alias))
+		return "", apperr.Wrap(apperr.KindInvalidInput, ErrCustomFieldNotFound, "custom field alias %q was not found", alias)
 	default:
 		ids := make([]string, len(matches))
 		for i, field := range matches {

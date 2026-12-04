@@ -41,7 +41,7 @@ func (a *app) issuesListCommand() *cobra.Command {
 	var resolution, reporter, sprint, parent, created, updated string
 	var limit, offset int
 	var all bool
-	var fields, labels, components, fixVersions []string
+	var fields, labels, components, fixVersions, affectsVersions []string
 	command := &cobra.Command{
 		Use:   "list",
 		Short: "List issues",
@@ -59,7 +59,7 @@ func (a *app) issuesListCommand() *cobra.Command {
 				Filters: IssueListJQLFilters{
 					Project: project, Status: status, Assignee: assignee, IssueType: issueType,
 					Resolution: resolution, Reporter: reporter, Labels: labels, Components: components,
-					FixVersions: fixVersions, Sprint: sprint, Parent: parent, Created: created, Updated: updated,
+					FixVersions: fixVersions, AffectsVersions: affectsVersions, Sprint: sprint, Parent: parent, Created: created, Updated: updated,
 				},
 			})
 			if err != nil {
@@ -97,6 +97,7 @@ func (a *app) issuesListCommand() *cobra.Command {
 	flags.StringSliceVar(&labels, "label", nil, "filter by label; repeatable")
 	flags.StringSliceVar(&components, "component", nil, "filter by component name; repeatable")
 	flags.StringSliceVar(&fixVersions, "fix-version", nil, "filter by fix version name; repeatable")
+	flags.StringSliceVar(&affectsVersions, "affects-version", nil, "filter by affects version name; repeatable")
 	flags.StringVar(&sprint, "sprint", "", "filter by sprint ID, name, active/open, closed, or future")
 	flags.StringVar(&parent, "parent", "", "filter by parent issue key")
 	flags.StringVar(&created, "created", "", "filter by Jira absolute or relative created date")
@@ -139,7 +140,7 @@ func (a *app) issueShowCommand() *cobra.Command {
 func (a *app) issueCreateCommand() *cobra.Command {
 	var project, issueType, summary, description, descriptionFile, inputFormat, parent, sprint, sprintBoard string
 	var priority, assignee string
-	var labels, components, fixVersions, fields []string
+	var labels, components, fixVersions, affectsVersions, fields []string
 	command := &cobra.Command{
 		Use:   "add",
 		Short: "Create an issue",
@@ -186,6 +187,7 @@ func (a *app) issueCreateCommand() *cobra.Command {
 			}
 			applyNamedIssueField(resolvedFields, "components", components, len(components) > 0, false)
 			applyNamedIssueField(resolvedFields, "fixVersions", fixVersions, len(fixVersions) > 0, false)
+			applyNamedIssueField(resolvedFields, "versions", affectsVersions, len(affectsVersions) > 0, false)
 			input := jira.CreateIssueInput{
 				ProjectKey: project, IssueType: issueType, Summary: summary,
 				Description: descriptionValue, Fields: resolvedFields,
@@ -222,6 +224,7 @@ func (a *app) issueCreateCommand() *cobra.Command {
 	flags.StringVar(&parent, "parent", "", "parent issue key")
 	flags.StringSliceVar(&components, "component", nil, "component name; repeatable")
 	flags.StringSliceVar(&fixVersions, "fix-version", nil, "fix version name; repeatable")
+	flags.StringSliceVar(&affectsVersions, "affects-version", nil, "affects version name; repeatable")
 	flags.StringVar(&sprint, "sprint", "", "sprint ID, name substring, or active")
 	flags.StringVar(&sprintBoard, "sprint-board", "", "Board ID or case-insensitive name substring scoping --sprint resolution")
 	flags.StringArrayVar(&fields, "field", nil, "custom field as alias=value or customfield_N=value; repeatable")
@@ -231,7 +234,7 @@ func (a *app) issueCreateCommand() *cobra.Command {
 func (a *app) issueUpdateCommand() *cobra.Command {
 	var summary, description, descriptionFile, inputFormat, issueType string
 	var priority, assignee, sprint, sprintBoard string
-	var labels, components, fixVersions, fields []string
+	var labels, components, fixVersions, affectsVersions, fields []string
 	command := &cobra.Command{
 		Use:   "update ISSUE-KEY",
 		Short: "Update an issue",
@@ -296,6 +299,7 @@ func (a *app) issueUpdateCommand() *cobra.Command {
 			applyStandardFields(resolvedFields, priority, assignee, labels, command.Flags().Changed("label"))
 			applyNamedIssueField(resolvedFields, "components", components, command.Flags().Changed("component"), true)
 			applyNamedIssueField(resolvedFields, "fixVersions", fixVersions, command.Flags().Changed("fix-version"), true)
+			applyNamedIssueField(resolvedFields, "versions", affectsVersions, command.Flags().Changed("affects-version"), true)
 			input := jira.UpdateIssueInput{Description: descriptionValue, Fields: resolvedFields}
 			if command.Flags().Changed("summary") {
 				input.Summary = &summary
@@ -338,6 +342,7 @@ func (a *app) issueUpdateCommand() *cobra.Command {
 	flags.StringSliceVar(&labels, "label", nil, "replacement labels; repeat or pass comma-separated values")
 	flags.StringSliceVar(&components, "component", nil, "replacement component names; use a single none to clear")
 	flags.StringSliceVar(&fixVersions, "fix-version", nil, "replacement fix version names; use a single none to clear")
+	flags.StringSliceVar(&affectsVersions, "affects-version", nil, "replacement affects version names; use a single none to clear")
 	flags.StringVar(&sprint, "sprint", "", "sprint ID, name substring, or active")
 	flags.StringVar(&sprintBoard, "sprint-board", "", "Board ID or case-insensitive name substring scoping --sprint resolution")
 	flags.StringArrayVar(&fields, "field", nil, "custom field as alias=value or customfield_N=value; repeatable")
@@ -640,6 +645,10 @@ func issueShowSections(issue jira.Issue) []issueShowSection {
 	for _, version := range issue.FixVersions {
 		fixVersions = append(fixVersions, version.Name)
 	}
+	affectsVersions := make([]string, 0, len(issue.Versions))
+	for _, version := range issue.Versions {
+		affectsVersions = append(affectsVersions, version.Name)
+	}
 	return []issueShowSection{
 		{header: "KEY", value: issue.Key},
 		{header: "SUMMARY", value: issue.Summary},
@@ -652,6 +661,7 @@ func issueShowSections(issue jira.Issue) []issueShowSection {
 		{header: "PARENT", value: parent},
 		{header: "COMPONENTS", value: joinNames(components)},
 		{header: "FIX VERSIONS", value: joinNames(fixVersions)},
+		{header: "AFFECTS VERSIONS", value: joinNames(affectsVersions)},
 		{header: "DESCRIPTION", value: issue.Description},
 	}
 }

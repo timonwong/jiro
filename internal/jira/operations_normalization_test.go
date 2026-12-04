@@ -7,13 +7,13 @@ import (
 	"testing"
 )
 
-func TestShowIssueNormalizesParentAndFixVersions(t *testing.T) {
+func TestShowIssueNormalizesParentAndVersions(t *testing.T) {
 	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/rest/api/2/issue/DEMO-2" {
 			t.Fatalf("request = %s %s", r.Method, r.URL.String())
 		}
-		_, _ = w.Write([]byte(`{"id":"2","key":"DEMO-2","fields":{"summary":"Child","parent":{"id":"1","key":"DEMO-1","fields":{"summary":"Parent"}},"fixVersions":[{"id":"10","name":"4.4.0","archived":false,"released":true}]}}`))
+		_, _ = w.Write([]byte(`{"id":"2","key":"DEMO-2","fields":{"summary":"Child","parent":{"id":"1","key":"DEMO-1","fields":{"summary":"Parent"}},"fixVersions":[{"id":"10","name":"4.4.0","archived":false,"released":true}],"versions":[{"id":"9","name":"4.3.0","archived":true,"released":true}]}}`))
 	}))
 	defer server.Close()
 
@@ -25,7 +25,8 @@ func TestShowIssueNormalizesParentAndFixVersions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if issue.Parent == nil || issue.Parent.Key != "DEMO-1" || issue.Parent.Summary != "Parent" || len(issue.FixVersions) != 1 || issue.FixVersions[0] != (Version{ID: "10", Name: "4.4.0", Released: true}) {
+	if issue.Parent == nil || issue.Parent.Key != "DEMO-1" || issue.Parent.Summary != "Parent" || len(issue.FixVersions) != 1 || issue.FixVersions[0] != (Version{ID: "10", Name: "4.4.0", Released: true}) ||
+		len(issue.Versions) != 1 || issue.Versions[0] != (Version{ID: "9", Name: "4.3.0", Archived: true, Released: true}) {
 		t.Fatalf("ShowIssue() = %#v", issue)
 	}
 }

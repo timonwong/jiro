@@ -216,7 +216,9 @@ func TestIssueCreateAndUpdateStandardRelationshipFields(t *testing.T) {
 			parent := payload.Fields["parent"].(map[string]any)
 			components := payload.Fields["components"].([]any)
 			versions := payload.Fields["fixVersions"].([]any)
-			if parent["key"] != "OPS-1" || components[0].(map[string]any)["name"] != "API" || components[1].(map[string]any)["name"] != "UI" || versions[0].(map[string]any)["name"] != "4.4" {
+			affects := payload.Fields["versions"].([]any)
+			if parent["key"] != "OPS-1" || components[0].(map[string]any)["name"] != "API" || components[1].(map[string]any)["name"] != "UI" || versions[0].(map[string]any)["name"] != "4.4" ||
+				len(affects) != 2 || affects[0].(map[string]any)["name"] != "4.2" || affects[1].(map[string]any)["name"] != "4.3" {
 				t.Fatalf("create fields = %#v", payload.Fields)
 			}
 			_, _ = io.WriteString(writer, `{"id":"2","key":"OPS-2"}`)
@@ -227,6 +229,9 @@ func TestIssueCreateAndUpdateStandardRelationshipFields(t *testing.T) {
 			versions := payload.Fields["fixVersions"].([]any)
 			if len(versions) != 2 || versions[0].(map[string]any)["name"] != "4.5" || versions[1].(map[string]any)["name"] != "4.6" {
 				t.Fatalf("fixVersions = %#v", versions)
+			}
+			if affects, ok := payload.Fields["versions"].([]any); !ok || len(affects) != 0 {
+				t.Fatalf("versions = %#v", payload.Fields["versions"])
 			}
 			writer.WriteHeader(http.StatusNoContent)
 		default:
@@ -240,6 +245,7 @@ func TestIssueCreateAndUpdateStandardRelationshipFields(t *testing.T) {
 	code := Execute([]string{
 		"--config", configPath, "issue", "add", "--project", "OPS", "--type", "Task", "--summary", "Child",
 		"--parent", "OPS-1", "--component", "API", "--component", "UI", "--fix-version", "4.4",
+		"--affects-version", "4.2", "--affects-version", "4.3",
 	}, strings.NewReader(""), stdout, stderr)
 	if code != 0 || stderr.Len() != 0 {
 		t.Fatalf("create code=%d stdout=%s stderr=%s", code, stdout.String(), stderr.String())
@@ -249,6 +255,7 @@ func TestIssueCreateAndUpdateStandardRelationshipFields(t *testing.T) {
 	stderr.Reset()
 	code = Execute([]string{
 		"--config", configPath, "issue", "update", "OPS-2", "--component", "none", "--fix-version", "4.5", "--fix-version", "4.6",
+		"--affects-version", "none",
 	}, strings.NewReader(""), stdout, stderr)
 	if code != 0 || stderr.Len() != 0 || requestNumber != 2 {
 		t.Fatalf("update code=%d requests=%d stdout=%s stderr=%s", code, requestNumber, stdout.String(), stderr.String())
@@ -561,7 +568,7 @@ func TestIssuesListWiresExtendedFilters(t *testing.T) {
 		jql := payload["jql"].(string)
 		for _, fragment := range []string{
 			`resolution IS EMPTY`, `reporter = currentUser()`, `labels IN ("agent", "cli")`,
-			`component IN ("API")`, `fixVersion IN ("4.4")`, `sprint IN openSprints()`,
+			`component IN ("API")`, `fixVersion IN ("4.4")`, `affectedVersion IN ("4.3")`, `sprint IN openSprints()`,
 			`parent = "OPS-1"`, `created >= "2026-07-31"`, `created < "2026-08-01"`, `updated >= "-7d"`,
 		} {
 			if !strings.Contains(jql, fragment) {
@@ -576,7 +583,7 @@ func TestIssuesListWiresExtendedFilters(t *testing.T) {
 	code := Execute([]string{
 		"--config", writeCLIConfig(t, server.URL, true), "issue", "list",
 		"--resolution", "unresolved", "--reporter", "me", "--label", "agent", "--label", "cli",
-		"--component", "API", "--fix-version", "4.4", "--sprint", "active", "--parent", "OPS-1",
+		"--component", "API", "--fix-version", "4.4", "--affects-version", "4.3", "--sprint", "active", "--parent", "OPS-1",
 		"--created", "2026-07-31", "--updated=-7d",
 	}, strings.NewReader(""), stdout, stderr)
 	if code != 0 || stderr.Len() != 0 || !strings.Contains(stdout.String(), "OPS-2") {

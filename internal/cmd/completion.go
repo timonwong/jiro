@@ -87,6 +87,7 @@ func (a *app) configureCompletions(root *cobra.Command) {
 	}{
 		{"component", "Clear all components"},
 		{"fix-version", "Clear all fix versions"},
+		{"affects-version", "Clear all affects versions"},
 	} {
 		mustRegisterFlagCompletion(issueUpdate, completion.field, fixedCompletions(
 			cobra.CompletionWithDesc("none", completion.description),
