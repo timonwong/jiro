@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/timonwong/jiro/compare/v0.14.1...v0.15.0) (2026-12-04)
+
+
+### Features
+
+* **issue:** add --affects-version for Jira Affects Version/s ([#161](https://github.com/timonwong/jiro/issues/161)) ([8d3410a](https://github.com/timonwong/jiro/commit/8d3410a7723f41fbfd51d101a9467625193c4873))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump chainguard/wolfi-base from `94fa13e` to `37b0731` ([#160](https://github.com/timonwong/jiro/issues/160)) ([da01206](https://github.com/timonwong/jiro/commit/da01206a46b8f5565ba7660db773d1c451cf6ca1))
+
 ## [0.14.1](https://github.com/timonwong/jiro/compare/v0.14.0...v0.14.1) (2026-11-30)
 
 
