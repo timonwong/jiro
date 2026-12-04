@@ -14,9 +14,10 @@ func TestBuildIssueJQLTypedFilters(t *testing.T) {
 				Project: "OPS", Status: "Open", Assignee: "me", IssueType: "Bug",
 				Resolution: "unresolved", Reporter: "me",
 				Labels: []string{"agent", "cli"}, Components: []string{"API", "UI"}, FixVersions: []string{"4.4", "4.5"},
-				Sprint: "active", Parent: "OPS-42",
+				AffectsVersions: []string{"4.3"},
+				Sprint:          "active", Parent: "OPS-42",
 			}},
-			want: `project = "OPS" AND status = "Open" AND assignee = currentUser() AND issuetype = "Bug" AND resolution IS EMPTY AND reporter = currentUser() AND labels IN ("agent", "cli") AND component IN ("API", "UI") AND fixVersion IN ("4.4", "4.5") AND sprint IN openSprints() AND parent = "OPS-42" ORDER BY updated DESC`,
+			want: `project = "OPS" AND status = "Open" AND assignee = currentUser() AND issuetype = "Bug" AND resolution IS EMPTY AND reporter = currentUser() AND labels IN ("agent", "cli") AND component IN ("API", "UI") AND fixVersion IN ("4.4", "4.5") AND affectedVersion IN ("4.3") AND sprint IN openSprints() AND parent = "OPS-42" ORDER BY updated DESC`,
 		},
 		{
 			name: "sprint named and numeric equality",

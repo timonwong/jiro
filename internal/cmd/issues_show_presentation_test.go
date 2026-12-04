@@ -28,6 +28,9 @@ func TestIssueShowTextUsesManStyleSectionsWithoutANSIOnNonTTY(t *testing.T) {
 			{"id": "1", "name": "4.4"},
 			{"id": "2", "name": "4.5"},
 		},
+		"versions": []map[string]any{
+			{"id": "3", "name": "4.3"},
+		},
 		"description": "Ready to ship",
 	})
 	const want = "KEY\n" +
@@ -52,6 +55,8 @@ func TestIssueShowTextUsesManStyleSectionsWithoutANSIOnNonTTY(t *testing.T) {
 		"    CLI, API\n\n" +
 		"FIX VERSIONS\n" +
 		"    4.4, 4.5\n\n" +
+		"AFFECTS VERSIONS\n" +
+		"    4.3\n\n" +
 		"DESCRIPTION\n" +
 		"    Ready to ship\n"
 	if code != 0 || stderr != "" || stdout != want {
@@ -79,6 +84,7 @@ func TestIssueShowTextUsesANSIBoldHeadersWhenTTYIsForced(t *testing.T) {
 		"\x1b[1mPARENT\x1b[0m\n\n" +
 		"\x1b[1mCOMPONENTS\x1b[0m\n\n" +
 		"\x1b[1mFIX VERSIONS\x1b[0m\n\n" +
+		"\x1b[1mAFFECTS VERSIONS\x1b[0m\n\n" +
 		"\x1b[1mDESCRIPTION\x1b[0m\n"
 	if code != 0 || stderr != "" || stdout != want {
 		t.Fatalf("code=%d stdout=%q stderr=%q want=%q", code, stdout, stderr, want)
@@ -106,6 +112,7 @@ func TestIssueShowTextPreservesPhysicalLinesWhileSanitizingValues(t *testing.T) 
 		"PARENT\n\n" +
 		"COMPONENTS\n\n" +
 		"FIX VERSIONS\n\n" +
+		"AFFECTS VERSIONS\n\n" +
 		"DESCRIPTION\n" +
 		"    first\n\n" +
 		"    second third\n"
@@ -133,6 +140,7 @@ func TestIssueShowTextPreservesTrailingBlankPhysicalLines(t *testing.T) {
 		"PARENT\n\n" +
 		"COMPONENTS\n\n" +
 		"FIX VERSIONS\n\n" +
+		"AFFECTS VERSIONS\n\n" +
 		"DESCRIPTION\n" +
 		"    final value\n"
 	if code != 0 || stderr != "" || stdout != want {
@@ -155,6 +163,7 @@ func TestIssueShowTextIncludesEmptySections(t *testing.T) {
 		"PARENT\n\n" +
 		"COMPONENTS\n\n" +
 		"FIX VERSIONS\n\n" +
+		"AFFECTS VERSIONS\n\n" +
 		"DESCRIPTION\n"
 	if code != 0 || stderr != "" || stdout != want {
 		t.Fatalf("code=%d stdout=%q stderr=%q want=%q", code, stdout, stderr, want)

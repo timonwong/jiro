@@ -32,7 +32,8 @@ type readFieldResolution struct {
 }
 
 // IssueListJQLFilters contains the typed filters supported by issues list.
-// Values in Labels, Components, and FixVersions are combined with IN; every
+// Values in Labels, Components, FixVersions, and AffectsVersions are combined
+// with IN; every
 // populated field is combined with AND.
 type IssueListJQLFilters struct {
 	Project     string
@@ -44,10 +45,12 @@ type IssueListJQLFilters struct {
 	Labels      []string
 	Components  []string
 	FixVersions []string
-	Sprint      string
-	Parent      string
-	Created     string
-	Updated     string
+	// AffectsVersions filters Jira's "Affects Version/s" field (ID versions).
+	AffectsVersions []string
+	Sprint          string
+	Parent          string
+	Created         string
+	Updated         string
 }
 
 // IssueListJQLOptions configures the Issue list JQL query. RawJQL is an
@@ -279,6 +282,7 @@ func BuildIssueJQL(options IssueListJQLOptions) (string, error) {
 		{"labels", filters.Labels},
 		{"component", filters.Components},
 		{"fixVersion", filters.FixVersions},
+		{"affectedVersion", filters.AffectsVersions},
 	} {
 		clause, err := jqlInClause(filter.field, filter.values)
 		if err != nil {

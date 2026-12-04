@@ -15,7 +15,7 @@ import (
 
 var issueCloneSourceFields = []string{
 	"project", "issuetype", "summary", "description", "priority", "assignee",
-	"labels", "components", "fixVersions", "parent",
+	"labels", "components", "fixVersions", "versions", "parent",
 }
 
 // issueCloneCommand creates a new Issue from one source Issue. Jira has no
@@ -23,7 +23,7 @@ var issueCloneSourceFields = []string{
 // visible and never attempts to roll back an already-created Issue.
 func (a *app) issueCloneCommand() *cobra.Command {
 	var summary, description, descriptionFile, inputFormat, priority, assignee string
-	var labels, components, fixVersions, fields []string
+	var labels, components, fixVersions, affectsVersions, fields []string
 	var noLink bool
 	command := &cobra.Command{
 		Use:   "clone SOURCE",
@@ -43,6 +43,7 @@ func (a *app) issueCloneCommand() *cobra.Command {
 				Labels: labels, LabelsSet: command.Flags().Changed("label"),
 				Components: components, ComponentsSet: command.Flags().Changed("component"),
 				FixVersions: fixVersions, FixVersionsSet: command.Flags().Changed("fix-version"),
+				AffectsVersions: affectsVersions, AffectsVersionsSet: command.Flags().Changed("affects-version"),
 				Fields: fields, NoLink: noLink,
 			})
 		},
@@ -57,19 +58,20 @@ func (a *app) issueCloneCommand() *cobra.Command {
 	flags.StringSliceVar(&labels, "label", nil, "replacement label; repeat or pass comma-separated values")
 	flags.StringSliceVar(&components, "component", nil, "replacement component name; use none to clear")
 	flags.StringSliceVar(&fixVersions, "fix-version", nil, "replacement fix version name; use none to clear")
+	flags.StringSliceVar(&affectsVersions, "affects-version", nil, "replacement affects version name; use none to clear")
 	flags.StringArrayVar(&fields, "field", nil, "custom field as alias=value or customfield_N=value; repeatable")
 	flags.BoolVar(&noLink, "no-link", false, "do not create the default Cloners link")
 	return command
 }
 
 type cloneOptions struct {
-	Summary, Description, DescriptionFile, InputFormat string
-	SummarySet, DescriptionSet                         bool
-	Priority, Assignee                                 string
-	PrioritySet, AssigneeSet                           bool
-	Labels, Components, FixVersions, Fields            []string
-	LabelsSet, ComponentsSet, FixVersionsSet           bool
-	NoLink                                             bool
+	Summary, Description, DescriptionFile, InputFormat           string
+	SummarySet, DescriptionSet                                   bool
+	Priority, Assignee                                           string
+	PrioritySet, AssigneeSet                                     bool
+	Labels, Components, FixVersions, AffectsVersions, Fields     []string
+	LabelsSet, ComponentsSet, FixVersionsSet, AffectsVersionsSet bool
+	NoLink                                                       bool
 }
 
 func (a *app) runIssueClone(command *cobra.Command, client *jira.Client, settings config.Settings, sourceKey string, options cloneOptions) error {
@@ -267,6 +269,7 @@ func applyCloneStandardOverrides(fields map[string]any, options cloneOptions) {
 	applyStandardFields(fields, priority, assignee, options.Labels, options.LabelsSet)
 	applyNamedIssueField(fields, "components", options.Components, options.ComponentsSet, true)
 	applyNamedIssueField(fields, "fixVersions", options.FixVersions, options.FixVersionsSet, true)
+	applyNamedIssueField(fields, "versions", options.AffectsVersions, options.AffectsVersionsSet, true)
 }
 
 func cloneCopiedFields(source jira.Issue, createFields []jira.CreateField, sprintFieldIDs map[string]struct{}, a *app) map[string]any {
@@ -298,6 +301,11 @@ func cloneCopiedFields(source jira.Issue, createFields []jira.CreateField, sprin
 	}
 	if source.FixVersions != nil {
 		fields["fixVersions"] = cloneNamedValues(source.FixVersions, func(value jira.Version) (string, string) {
+			return value.ID, value.Name
+		})
+	}
+	if source.Versions != nil {
+		fields["versions"] = cloneNamedValues(source.Versions, func(value jira.Version) (string, string) {
 			return value.ID, value.Name
 		})
 	}

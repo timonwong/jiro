@@ -6,14 +6,19 @@ Issue Type changes, and bulk operations. For quick examples see the
 
 ## Create and update
 
-`issue update --component` and `--fix-version` replace the complete field.
-A single `none` clears it.
+`issue update --component`, `--fix-version`, and `--affects-version` replace
+the complete field. A single `none` clears it. `--affects-version` writes Jira's
+`Affects Version/s` system field (field ID `versions`).
+
+`--field` accepts Custom Fields only. A system field key such as `versions` or
+`fixVersions` is rejected before any write, and the error names the dedicated
+flag to use instead.
 
 ### Clone
 
 `issue clone SOURCE` creates an independent Issue in the source Project with
 the same Issue Type and Parent. It copies Description, Priority, Assignee,
-Labels, Components, Fix Versions, and Custom Fields available on the target
+Labels, Components, Fix Versions, Affects Versions, and Custom Fields available on the target
 Create screen. Summary defaults to `CLONE - <source summary>`; standard field
 flags and repeated `--field alias-or-id=value` values replace copied values.
 Sprint Custom Fields are never replayed through Create Issue.
@@ -153,7 +158,8 @@ the serial run, and marks remaining Issues `not_attempted`. Aggregate JSON keeps
 ## Issue list filters
 
 Issue list filters are combined with `AND`. Repeated `--label`,
-`--component`, and `--fix-version` values use JQL `IN`.
+`--component`, `--fix-version`, and `--affects-version` values use JQL `IN`;
+`--affects-version` maps to JQL `affectedVersion`.
 `--resolution unresolved` selects Issues without a resolution.
 `--assignee me` and `--reporter me` use Jira's `currentUser()`.
 

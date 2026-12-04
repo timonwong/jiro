@@ -211,18 +211,26 @@ func normalizeIssue(w wireIssue) Issue {
 			}
 		}
 	}
-	if versions, ok := w.Fields["fixVersions"].([]any); ok {
-		issue.FixVersions = make([]Version, 0, len(versions))
-		for _, version := range versions {
-			if raw, ok := version.(map[string]any); ok {
-				issue.FixVersions = append(issue.FixVersions, Version{
-					ID: stringValue(raw["id"]), Name: stringValue(raw["name"]),
-					Archived: boolValue(raw["archived"]), Released: boolValue(raw["released"]),
-				})
-			}
+	issue.FixVersions = versionsFromValue(w.Fields["fixVersions"])
+	issue.Versions = versionsFromValue(w.Fields["versions"])
+	return issue
+}
+
+func versionsFromValue(value any) []Version {
+	raw, ok := value.([]any)
+	if !ok {
+		return nil
+	}
+	versions := make([]Version, 0, len(raw))
+	for _, item := range raw {
+		if version, ok := item.(map[string]any); ok {
+			versions = append(versions, Version{
+				ID: stringValue(version["id"]), Name: stringValue(version["name"]),
+				Archived: boolValue(version["archived"]), Released: boolValue(version["released"]),
+			})
 		}
 	}
-	return issue
+	return versions
 }
 
 func normalizeSearch(w wireSearch) SearchResult {

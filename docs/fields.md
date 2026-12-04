@@ -162,7 +162,9 @@ Jira validators report one missing field at a time, so a transition may need
 several attempts; transition field metadata does not reveal validator
 requirements in advance.
 System fields are not accepted through typed-command `--field`; use their
-dedicated flags, such as `--resolution`, instead. The raw `jiro api --field`
+dedicated flags, such as `--resolution` or `--affects-version`, instead. When
+an Issue create, update, or clone `--field` key names a system field such as
+`versions`, the error names its dedicated flag. The raw `jiro api --field`
 request builder is a separate contract and is not subject to this restriction.
 
 ## Field Metadata Snapshot cache

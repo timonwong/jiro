@@ -170,10 +170,10 @@ func TestSchemaDocument(t *testing.T) {
 		mutating bool
 		flags    []string
 	}{
-		{"issue list", false, []string{"resolution", "reporter", "label", "component", "fix-version", "sprint", "parent", "created", "updated"}},
-		{"issue add", true, []string{"parent", "component", "fix-version", "sprint", "sprint-board"}},
-		{"issue clone", true, []string{"summary", "description", "description-file", "input-format", "priority", "assignee", "label", "component", "fix-version", "field", "no-link"}},
-		{"issue update", true, []string{"type", "component", "fix-version", "sprint", "sprint-board"}},
+		{"issue list", false, []string{"resolution", "reporter", "label", "component", "fix-version", "affects-version", "sprint", "parent", "created", "updated"}},
+		{"issue add", true, []string{"parent", "component", "fix-version", "affects-version", "sprint", "sprint-board"}},
+		{"issue clone", true, []string{"summary", "description", "description-file", "input-format", "priority", "assignee", "label", "component", "fix-version", "affects-version", "field", "no-link"}},
+		{"issue update", true, []string{"type", "component", "fix-version", "affects-version", "sprint", "sprint-board"}},
 		{"issue list-types", false, nil},
 		{"issue move", true, []string{"to", "comment", "input-format", "resolution", "field"}},
 		{"issue assign", true, []string{"assignee"}},
@@ -290,7 +290,7 @@ func TestSchemaDocument(t *testing.T) {
 		}
 	}
 	for _, command := range []string{"issue list", "issue add", "issue clone", "issue update"} {
-		for _, name := range []string{"label", "component", "fix-version"} {
+		for _, name := range []string{"label", "component", "fix-version", "affects-version"} {
 			if flag, ok := flags[command][name]; ok && !flag.repeatable {
 				t.Fatalf("%s --%s is not repeatable", command, name)
 			}
