@@ -27,11 +27,12 @@ func TestIssueLinksAreNormalizedAndManageable(t *testing.T) {
 			if got := payload["type"].(map[string]any)["id"]; got != "10000" {
 				t.Fatalf("link type id = %#v", got)
 			}
-			if got := payload["outwardIssue"].(map[string]any)["key"]; got != "DEMO-1" {
-				t.Fatalf("outward issue = %#v", got)
+			// "DEMO-1 blocks DEMO-2": Jira renders the outward phrase on inwardIssue.
+			if got := payload["inwardIssue"].(map[string]any)["key"]; got != "DEMO-1" {
+				t.Fatalf("inward issue = %#v, want FROM", got)
 			}
-			if got := payload["inwardIssue"].(map[string]any)["key"]; got != "DEMO-2" {
-				t.Fatalf("inward issue = %#v", got)
+			if got := payload["outwardIssue"].(map[string]any)["key"]; got != "DEMO-2" {
+				t.Fatalf("outward issue = %#v, want TO", got)
 			}
 			w.WriteHeader(http.StatusCreated)
 		case r.Method == http.MethodDelete && r.URL.Path == "/rest/api/2/issueLink/7":

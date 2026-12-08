@@ -15,8 +15,9 @@ multiple active memberships fail before creation. Comments, Attachments,
 Subtasks, historical Sprint Memberships, and unrelated Issue Links are not
 copied.
 
-By default the source Issue is linked outward to the new Issue with the
-`Cloners` Link Type (`clones` / `is cloned by`). `--no-link` disables that step.
+By default the new Issue is linked outward to the source Issue with the
+`Cloners` Link Type, so the clone `clones` the source and the source
+`is cloned by` the clone, matching Jira's built-in clone. `--no-link` disables that step.
 The command follows the existing `partial_failure` contract when a post-create
 link or Sprint write fails: the new Issue is preserved, the complete stage
 result is rendered, and the process exits with code 7.

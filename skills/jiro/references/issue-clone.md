@@ -43,8 +43,9 @@ code `7` means the clone exists but follow-up work needs reconciliation.
 ## Read back
 
 After a successful clone, read the new Issue with `issue show`. When linking is
-enabled, read its links with `issue link list` and confirm the source points
-outward to the clone through `Cloners`/`clones`. When Sprint assignment was
+enabled, read its links with `issue link list` and confirm the clone points
+outward to the source through `Cloners`/`clones` (the source shows
+`is cloned by`). When Sprint assignment was
 selected, request the Sprint field and confirm the clone's typed membership.
 Retain any structured warnings, especially `issue_clone_custom_field_skipped`
 and `sprint_membership_normalization`.
