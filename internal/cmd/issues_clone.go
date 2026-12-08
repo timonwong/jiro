@@ -228,7 +228,7 @@ func (a *app) runIssueClone(command *cobra.Command, client *jira.Client, setting
 		result["sprint"] = map[string]any{"id": activeSprint.ID, "assigned": false}
 	}
 	if !options.NoLink {
-		if err := client.CreateIssueLink(ctx, jira.IssueLinkInput{From: sourceKey, To: clone.Key, TypeID: linkType.ID}); err != nil {
+		if err := client.CreateIssueLink(ctx, jira.IssueLinkInput{From: clone.Key, To: sourceKey, TypeID: linkType.ID}); err != nil {
 			if renderErr := a.renderPartial(result, fmt.Sprintf("Cloned %s to %s", sourceKey, clone.Key)); renderErr != nil {
 				return renderErr
 			}

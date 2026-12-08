@@ -29,8 +29,10 @@ the `set` operation is skipped and reported with the structured warning
 `issue_clone_custom_field_skipped`.
 
 By default jiro resolves the Jira Link Type named `Cloners` before creation and
-then links the source outward to the clone. In Jira's link vocabulary,
-`Cloners` is the Link Type name while `clones` is its outward relationship.
+then links the clone outward to the source, so the clone `clones` the source
+and the source `is cloned by` the clone, matching Jira's built-in clone. In
+Jira's link vocabulary, `Cloners` is the Link Type name while `clones` is its
+outward relationship.
 `--no-link` skips both Link Type discovery and link creation.
 
 If the source has one valid active Sprint Membership, jiro adds the clone to

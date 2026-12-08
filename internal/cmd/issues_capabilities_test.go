@@ -94,7 +94,7 @@ func TestIssuesLinkResolvesTypeAndPreservesOutwardDirection(t *testing.T) {
 			if err := json.NewDecoder(request.Body).Decode(&payload); err != nil {
 				t.Fatal(err)
 			}
-			if payload.Type["id"] != "10000" || payload.OutwardIssue["key"] != "OPS-1" || payload.InwardIssue["key"] != "OPS-2" {
+			if payload.Type["id"] != "10000" || payload.InwardIssue["key"] != "OPS-1" || payload.OutwardIssue["key"] != "OPS-2" {
 				t.Fatalf("payload = %+v", payload)
 			}
 			writer.WriteHeader(http.StatusCreated)

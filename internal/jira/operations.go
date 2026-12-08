@@ -264,10 +264,13 @@ func (c *Client) CreateIssueLink(ctx context.Context, input IssueLinkInput) erro
 		return err
 	}
 	typeID := strings.TrimSpace(input.TypeID)
+	// Jira's create payload is inverted relative to read-side issuelinks:
+	// inwardIssue is the link source that displays the outward phrase, so
+	// {inwardIssue: A, outwardIssue: B} with Blocks renders "A blocks B".
 	payload := map[string]any{
 		"type":         map[string]string{"id": typeID},
-		"outwardIssue": map[string]string{"key": input.From},
-		"inwardIssue":  map[string]string{"key": input.To},
+		"inwardIssue":  map[string]string{"key": input.From},
+		"outwardIssue": map[string]string{"key": input.To},
 	}
 	return c.do(ctx, http.MethodPost, "rest/api/2/issueLink", nil, payload, nil)
 }
