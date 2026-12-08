@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/timonwong/jiro/compare/v0.15.0...v0.15.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **issue:** create links in the documented FROM -&gt; TO direction ([#163](https://github.com/timonwong/jiro/issues/163)) ([9ce987c](https://github.com/timonwong/jiro/commit/9ce987c82af51a7eac7de9fa8178efd8fbb5a392))
+
 ## [0.15.0](https://github.com/timonwong/jiro/compare/v0.14.1...v0.15.0) (2026-12-04)
 
 
