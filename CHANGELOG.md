@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.2](https://github.com/timonwong/jiro/compare/v0.15.1...v0.15.2) (2027-01-01)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump golang.org/x/text from 0.23.0 to 0.39.0 ([#166](https://github.com/timonwong/jiro/issues/166)) ([4620179](https://github.com/timonwong/jiro/commit/462017954ffd91c322c216316c58fe6be6624263))
+
 ## [0.15.1](https://github.com/timonwong/jiro/compare/v0.15.0...v0.15.1) (2026-12-08)
 
 
